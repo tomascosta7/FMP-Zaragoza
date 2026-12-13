@@ -15,7 +15,9 @@ data/processed/           clean CSVs (not in git)
 src/scrapers/             data collection (feb_calendar.py, feb_scraper.py)
 src/parse_feb.py          raw JSON -> CSV (play-by-play, shots, box score)
 src/possessions.py        possessions, team-game stats, lineups (see docs/data_notes.md)
-notebooks/                exploration and analysis
+notebooks/                exploration and analysis (01_exploracao_zaragoza.ipynb)
+figures/                  charts exported by the notebooks
+src/court.py, src/shots.py  FIBA half court drawing; shot coordinates in metres and zones
 docs/                     notes and FMP documents
 ```
 
