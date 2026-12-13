@@ -12,7 +12,7 @@ pre-game and post-game reports across the five phases of the game, built on even
 ```
 data/raw/feb/<game_id>/   raw JSON from the FEB live-stats pages (not in git)
 data/processed/           clean CSVs (not in git)
-src/scrapers/             data collection
+src/scrapers/             data collection (feb_calendar.py, feb_scraper.py)
 src/parse_feb.py          raw JSON -> CSV (play-by-play, shots, box score)
 notebooks/                exploration and analysis
 docs/                     notes and FMP documents
@@ -28,6 +28,14 @@ playwright install chromium
 ## Usage
 
 ```bash
+# Season calendar + download and convert all of Zaragoza's played games
+# (and the last 5 games of every opponent)
+python src/scrapers/feb_calendar.py --team ZARAGOZA --download --opponents-last 5
+
+# Every played game of the league (league averages / percentiles)
+python src/scrapers/feb_calendar.py --all-played
+
+# Or game by game:
 # 1. Collect raw data for one or more games (FEB game IDs)
 python src/scrapers/feb_scraper.py 2522866
 

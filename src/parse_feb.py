@@ -218,14 +218,20 @@ def main() -> None:
         ap.error("give game IDs or --all")
 
     metas = [m for gid in ids if (m := process(gid))]
-    if metas:
-        games_csv = OUT_DIR / "games.csv"
-        new = pd.DataFrame(metas)
-        if games_csv.exists():
-            old = pd.read_csv(games_csv, dtype=str)
-            new = pd.concat([old[~old["game_id"].isin(new["game_id"])], new.astype(str)])
-        new.sort_values("game_id").to_csv(games_csv, index=False)
-        print(f"\ngames.csv: {len(new)} games")
+    update_games_csv(metas)
+
+
+def update_games_csv(metas: list[dict]) -> None:
+    """Add/replace these games in data/processed/feb/games.csv."""
+    if not metas:
+        return
+    games_csv = OUT_DIR / "games.csv"
+    new = pd.DataFrame(metas).astype(str)
+    if games_csv.exists():
+        old = pd.read_csv(games_csv, dtype=str)
+        new = pd.concat([old[~old["game_id"].isin(new["game_id"])], new])
+    new.sort_values("game_id").to_csv(games_csv, index=False)
+    print(f"\ngames.csv: {len(new)} games")
 
 
 if __name__ == "__main__":
