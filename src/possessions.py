@@ -34,8 +34,9 @@ Output: data/processed/feb/possessions.csv
         data/processed/feb/players.csv
 
 Usage:
-    python src/possessions.py            # every game with a pbp CSV
-    python src/possessions.py 2522866    # specific games
+    python src/possessions.py              # LF Endesa: every game with a pbp CSV
+    python src/possessions.py 2522866      # specific games
+    python src/possessions.py --comp fiba  # EuroLeague Women (data/processed/fiba)
 """
 import argparse
 import re
@@ -210,6 +211,8 @@ def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.D
                 "pts": 0, "fga": 0, "fgm": 0, "fg3a": 0, "fg3m": 0, "fta": 0, "ftm": 0,
                 "oreb": 0, "tov": 0, "ast": 0, "tech_pts_off": 0, "tech_pts_def": 0,
                 "second_chance_pts": 0, "_after_oreb": False,
+                # official FIBA tags on made baskets (EuroLeague Women only), to validate phases
+                "fiba_fastbreak_pts": 0, "fiba_second_chance_pts": 0, "fiba_after_to_pts": 0,
                 "first_att_s": None, "after_timeout": pending_timeout,
                 "inbound_s": pending_inbound, "inbound_type": "after_foul" if pending_inbound is not None else None,
                 "_last": None,
@@ -223,6 +226,12 @@ def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.D
         cur["pts"] += int(r["pts"])
         if cur["_after_oreb"]:
             cur["second_chance_pts"] += int(r["pts"])
+        if r.get("tag_fastbreak") is True:
+            cur["fiba_fastbreak_pts"] += int(r["pts"])
+        if r.get("tag_second_chance") is True:
+            cur["fiba_second_chance_pts"] += int(r["pts"])
+        if r.get("tag_after_turnover") is True:
+            cur["fiba_after_to_pts"] += int(r["pts"])
         if a == "shoot":
             cur["fga"] += 1; cur["fgm"] += int(r["made"]); cur["_last_shot"] = "shoot"
             if r["made"]:
@@ -459,10 +468,14 @@ def process(game_id: str):
 def main() -> None:
     ap = argparse.ArgumentParser(description="Split FEB play-by-play into possessions.")
     ap.add_argument("game_ids", nargs="*")
+    ap.add_argument("--comp", choices=["feb", "fiba"], default="feb",
+                    help="feb = LF Endesa (default), fiba = EuroLeague Women")
     ap.add_argument("--freeze", metavar="LABEL",
                     help="save the current coefficients as the official values for a deadline, "
                          "e.g. --freeze '2nd delivery' (appended to docs/possession_coefficients_frozen.csv)")
     args = ap.parse_args()
+    global DATA
+    DATA = ROOT / "data" / "processed" / args.comp
     ids = args.game_ids or sorted(f.name.split("_")[0] for f in DATA.glob("*_pbp.csv"))
 
     all_p, all_t, all_c, all_n, problems = [], [], [], [], {}
@@ -486,8 +499,11 @@ def main() -> None:
     print(f"{len(ids)} games | {len(poss)} possessions | {len(players)} players")
     print(f"possessions per team-game: mean {tg['poss'].mean():.1f}  "
           f"(own vs opponent differ by {(tg['poss'] - tg['opp_poss']).abs().mean():.2f} on average)")
-    print("\nCheck vs official box score (team-games with an exact match):")
-    for stat, g in checks.groupby("stat"):
+    if checks.empty:
+        print("\nNo official box score for these games: checked the final score in the parser instead.")
+    else:
+        print("\nCheck vs official box score (team-games with an exact match):")
+    for stat, g in (checks.groupby("stat") if not checks.empty else []):
         print(f"  {stat:13s} {int((g['diff'] == 0).sum()):3d}/{len(g)}   mean abs diff {g['diff'].abs().mean():.2f}")
     # ---- validation of the PBP count against the NBAstuffer estimation formulas
     print("\nPBP count vs estimation formulas (per team-game):")
@@ -503,14 +519,14 @@ def main() -> None:
     # ---- league-specific coefficients (LF Endesa) instead of the NBA 0.44 / 0.96
     coefs = possession_coefficients(poss, tg)
     coefs.to_csv(DATA / "possession_coefficients.csv", index=False)
-    print(f"\nLF Endesa possession coefficients ({tg['game_id'].nunique()} games, 95% CI by game bootstrap):")
+    print(f"\n{'EuroLeague Women' if args.comp == 'fiba' else 'LF Endesa'} possession coefficients ({tg['game_id'].nunique()} games, 95% CI by game bootstrap):")
     for _, c in coefs.iterrows():
         print(f"  {c['coefficient']:28s} {c['lf_endesa']:.3f}  (CI {c['ci95_low']:.3f}-{c['ci95_high']:.3f})"
               f"   NBA reference {c['nba_reference']}")
     print(f"  possessions ended by the clock (not used in formulas): "
           f"{int(poss['end_event'].isin(['period_end', 'game_end']).sum())}")
     if args.freeze:
-        freeze_coefficients(coefs, args.freeze, tg["game_id"].nunique())
+        freeze_coefficients(coefs, f"{args.comp}: {args.freeze}", tg["game_id"].nunique())
     print(f"  second-chance points per team-game: {tg['second_chance_pts'].mean():.1f}")
 
     print(f"\nlineup problems in {len(problems)} games: " + ", ".join(f"{k} ({len(v)})" for k, v in list(problems.items())[:10]))

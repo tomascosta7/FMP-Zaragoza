@@ -16,7 +16,10 @@ from court import HALF, WIDTH, plotly_court_shapes  # noqa: E402
 from metrics import context_points, league_profile, lineup_ratings, phase_table, season_table  # noqa: E402
 from shots import ZONES, add_court_coords, zone_table  # noqa: E402
 
-DATA = ROOT / "data" / "processed" / "feb"
+COMPETITIONS = {  # label -> (data folder, calendar file, data source)
+    "LF Endesa": ("feb", "calendar_2026.csv", "FEB Livescore"),
+    "EuroLeague Women": ("fiba", "calendar.csv", "FIBA (fiba.basketball)"),
+}
 DEFAULT_TEAM = "CASADEMONT ZARAGOZA"
 C_TEAM, C_LEAGUE, C_MISS = "#9B1B30", "#2F7FC1", "#9CA3AF"
 
@@ -25,12 +28,14 @@ st.set_page_config(page_title="Zaragoza · Match Analysis", layout="wide")
 
 # ---------------------------------------------------------------- data
 @st.cache_data
-def load():
+def load(comp: str):
+    folder, cal_file, _ = COMPETITIONS[comp]
+    DATA = ROOT / "data" / "processed" / folder
     games = pd.read_csv(DATA / "games.csv", dtype=str)
     tg = pd.read_csv(DATA / "team_games.csv", dtype={"game_id": str})
     poss = pd.read_csv(DATA / "possessions.csv", dtype={"game_id": str, "off_lineup": str, "def_lineup": str})
     players = pd.read_csv(DATA / "players.csv", dtype={"license": str})
-    cal = pd.read_csv(DATA / "calendar_2026.csv", dtype={"game_id": str})
+    cal = pd.read_csv(DATA / cal_file, dtype={"game_id": str})
     shots = pd.concat([pd.read_csv(f, dtype={"game_id": str}) for f in sorted(DATA.glob("*_shots.csv"))],
                       ignore_index=True)
     shots = add_court_coords(shots)
@@ -40,12 +45,13 @@ def load():
     return games, tg, poss, players, shots
 
 
-games, tg, poss, players, shots = load()
-season = season_table(tg)
-
 # ---------------------------------------------------------------- sidebar
 st.sidebar.title("Match Analysis")
-st.sidebar.caption("Prototype · LF Endesa 2026-27 · data: FEB Livescore")
+COMP = st.sidebar.radio("Competition", list(COMPETITIONS), key="competition")
+st.sidebar.caption(f"Prototype · {COMP} 2026-27 · data: {COMPETITIONS[COMP][2]}")
+games, tg, poss, players, shots = load(COMP)
+season = season_table(tg)
+N_TEAMS = len(season)
 teams = sorted(season.index)
 team = st.sidebar.selectbox("Team", teams, index=teams.index(DEFAULT_TEAM))
 
@@ -73,7 +79,7 @@ c[1].metric(f"Offensive rating · #{rank('ORtg')}", f"{r.ORtg:.1f}")
 c[2].metric(f"Defensive rating · #{rank('DRtg', True)}", f"{r.DRtg:.1f}")
 c[3].metric(f"Net rating · #{rank('Net')}", f"{r.Net:+.1f}")
 c[4].metric(f"Pace · #{rank('Pace')}", f"{r.Pace:.1f}")
-st.caption("#n = rank among the 16 LF Endesa teams")
+st.caption(f"#n = rank among the {N_TEAMS} {COMP} teams")
 
 tab_profile, tab_phases, tab_shots, tab_lineups, tab_games = st.tabs(
     ["Profile", "Game phases", "Shooting", "Lineups", "Game log"])
@@ -90,7 +96,7 @@ with tab_profile:
     fig.add_vline(x=50, line_dash="dash", line_color=C_LEAGUE,
                   annotation_text="league median", annotation_font_color=C_LEAGUE)
     fig.update_layout(height=520, margin=dict(l=10, r=10, t=30, b=10), plot_bgcolor="white",
-                      xaxis=dict(range=[0, 125], title="Percentile in LF Endesa (100 = best)", gridcolor="#E5E7EB",
+                      xaxis=dict(range=[0, 125], title=f"Percentile in {COMP} (100 = best)", gridcolor="#E5E7EB",
                                  tickvals=[0, 25, 50, 75, 100]))
     st.plotly_chart(fig, width="stretch")
     st.caption("Season totals, all games. Ratings per 100 possessions; possessions built from play-by-play.")
@@ -157,7 +163,7 @@ with tab_phases:
     detail = cs[1].toggle("Show sub-phases", key="phase_detail",
                           help="Organized attack split into early offense / half court; set pieces into ATO / inbound")
     team_poss = poss[poss["game_id"].isin(sel_games)]
-    # team columns: selected games only; league columns: every LF Endesa game
+    # team columns: selected games only; league columns: every game of the competition
     pt = phase_table(team_poss, poss, team, side, detail)
 
     c1, c2 = st.columns(2)
@@ -199,7 +205,7 @@ with tab_phases:
                "possession to its first shot, free-throw trip or turnover. Transition ≤ 8 s · Organized "
                "(early offense 8–14 s, half court > 14 s) · Set pieces = timeout before the first attempt (ATO) "
                "or first attempt ≤ 8 s after an inbound (dead-ball turnover or non-shooting foul). "
-               "League = all LF Endesa games. Small samples (set pieces) with caution.")
+               f"League = all {COMP} games. Small samples (set pieces) with caution.")
 
     st.subheader("Points by situation (per game)")
     cp = context_points(poss)
@@ -214,7 +220,7 @@ with tab_phases:
         cols[i].metric(f"{lab}{' allowed' if side == 'def' else ''} · #{rk}", f"{val:.1f}",
                        f"{val - cp[key].median():+.1f} vs league median",
                        delta_color="normal" if side == "off" else "inverse")
-    st.caption("#n = rank among the 16 teams over the whole season; values use the selected games.")
+    st.caption(f"#n = rank among the {N_TEAMS} teams over the whole season; values use the selected games.")
 
 # ---------------------------------------------------------------- lineups
 with tab_lineups:

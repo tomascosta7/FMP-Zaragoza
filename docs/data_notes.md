@@ -25,3 +25,21 @@ Possessions per team-game: 73.9 on average; own vs opponent possessions differ b
 ## Known source issues
 - 4 games where the shot chart has one shot fewer than the play-by-play
   (2522783, 2522801, 2522852, 2522869).
+
+## EuroLeague Women (FIBA) — added 14 Dec 2026
+
+- Source: public game pages of fiba.basketball (EuroLeague Women 2026-27). The schedule, play-by-play
+  (with shot x/y) and rosters are embedded in each page's HTML. `src/scrapers/fiba_scraper.py`
+  downloads them (uses `truststore` so Python trusts the macOS certificates).
+- `src/parse_fiba.py` translates FIBA actions to the FEB CSV format, so `possessions.py --comp fiba`,
+  the game phases and every metric run unchanged on both competitions.
+- Starters are not in the page: inferred from the first-quarter play-by-play (5 per team in all 56 games).
+- Checks: final score of the play-by-play = official score in 56/56 games; team points 112/112;
+  possession count vs Oliver estimate +0.78 per team-game (109/112 within ±3).
+- Shot coordinates: half court, x across the width (0-280 = 15 m), y from the baseline, same scale.
+  With the rim at the official 1.575 m the 2-pt / 3-pt split falls at ~6.7 m: no offset correction
+  needed (FEB needs 0.5 m).
+- FIBA tags made baskets ("points from fastbreak", "second chance", "after turnover"). 95.8 % of the
+  FIBA fastbreak points fall in our Transition phase (recall). Our Transition is wider (all first
+  attempts ≤ 8 s: 2,096 points vs 545 tagged as fastbreak). The second-chance and after-turnover tags
+  are used far less than the events they describe, so they are not used for validation.
