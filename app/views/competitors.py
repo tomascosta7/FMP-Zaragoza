@@ -2,7 +2,8 @@
 import pandas as pd
 import streamlit as st
 
-from core import DEFAULT_TEAM, league_profile, load, media, next_games, phase_table, render_team, season_table, ui
+from core import (DEFAULT_TEAM, league_profile, load, media, next_games, phase_table, player_url, render_team,
+                  season_table, ui)
 
 COMP = st.session_state.get("competition") or "LF Endesa"
 _, tg, poss, players, _ = load(COMP)
@@ -10,6 +11,8 @@ season = season_table(tg)
 teams = sorted(t for t in season.index if t != DEFAULT_TEAM)
 if st.session_state.get("competitor") not in teams:
     st.session_state.pop("competitor", None)
+    if st.query_params.get("team") in teams:  # coming back from a player page
+        st.session_state["competitor"] = st.query_params["team"]
 
 st.sidebar.markdown("**Scout a team**")
 team = st.sidebar.selectbox("Team", teams, key="competitor", format_func=lambda t: t.title(),
@@ -33,8 +36,9 @@ def report():
 
     b = off.sort_values("PPP_diff", ascending=False).iloc[0]
     w = dfn.sort_values("PPP_diff", ascending=False).iloc[0]
-    chips = "".join(f'<div class="mx-chip">{media.img(media.player_photo(names.get(l, "?"), team, l))}'
-                    f'{media.short_name(names.get(l, l))}</div>' for l in top.index)
+    chips = "".join(f'<a class="mx-chip" href="{player_url(l, COMP)}" target="_self">'
+                    f'{media.img(media.player_photo(names.get(l, "?"), team, l))}'
+                    f'{media.short_name(names.get(l, l))}</a>' for l in top.index)
     st.markdown(f'''<div class="zb-report">
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px">
 <div><h5>Strengths</h5>{bars(prof.head(4))}</div>

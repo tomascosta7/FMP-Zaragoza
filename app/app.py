@@ -22,12 +22,15 @@ if crest:
 pages = [
     st.Page("views/zaragoza.py", title="Casademont Zaragoza", icon=":material/home:", default=True),
     st.Page("views/competitors.py", title="Competitors", icon=":material/travel_explore:"),
+    st.Page("views/player.py", title="Player", icon=":material/person:", url_path="player", visibility="hidden"),
 ]
 pg = st.navigation(pages)
 
 st.sidebar.markdown("**Competition**")
+qp_comp = st.query_params.get("comp")  # links to a player / team carry the competition
 COMP = st.sidebar.segmented_control("Competition", list(COMPETITIONS), key="competition",
-                                    default="LF Endesa", label_visibility="collapsed")
+                                    default=qp_comp if qp_comp in COMPETITIONS else "LF Endesa",
+                                    label_visibility="collapsed")
 COMP = COMP or "LF Endesa"  # the segmented control can be clicked off
 st.sidebar.caption(f"2026-27 · data: {COMPETITIONS[COMP][2]}")
 pg.run()

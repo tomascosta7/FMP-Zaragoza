@@ -154,11 +154,57 @@ def pct_bars(rows: list[tuple[str, str, float, str]]) -> str:
     return "".join(out)
 
 
+# ---------------------------------------------------------------- player page
+def player_banner(photo: str, name: str, number, team: str, comp: str, chips: list[tuple[str, str]],
+                  home: bool, back_url: str) -> str:
+    c1 = MAROON if home else darker(media.team_color(team), .45)
+    c2 = RED if home else media.team_color(team)
+    chip_html = "".join(f'<div class="zb-chip"><span>{escape(k)}</span><b>{v}</b></div>' for k, v in chips)
+    num = f'<span class="zb-pnum">#{escape(str(number))}</span>' if isinstance(number, str) and number else ""
+    return f'''<a class="zb-back" href="{back_url}" target="_self">← Back to {escape(team.title())}</a>
+<div class="zb-banner zb-pbanner" style="--c1:{c1};--c2:{c2}">
+<div class="zb-pphoto"><img src="{photo}"/></div>
+<div class="zb-banner-main"><div class="zb-kicker zb-pteam">{media.img(media.team_crest(team))}{escape(team.title())}</div>
+<div class="zb-title">{escape(name)} {num}</div>
+<div class="zb-comp">{media.img(media.competition_logo(comp), "", comp)}{escape(comp)} · 2026-27</div></div>
+<div class="zb-banner-side"><div class="zb-chips">{chip_html}</div></div></div>'''
+
+
+def stat_table(groups: list[tuple[str, list[tuple[str, str, str, float | None]]]]) -> str:
+    """groups: (title, rows) with rows = (label, per game, per 40 / rate, percentile or None)."""
+    body = ""
+    for title, rows in groups:
+        body += f'<tr class="grp"><td colspan="4">{escape(title)}</td></tr>'
+        for lab, a, b, pct in rows:
+            bar = "" if pct is None or pd.isna(pct) else (
+                f'<div class="zb-pcw"><div class="zb-pb-bar"><i style="width:{max(pct, 3):.0f}%;'
+                f'background:{tier_color(pct)}"></i></div><small>{pct:.0f}</small></div>')
+            body += f'<tr><td>{escape(lab)}</td><td>{a}</td><td>{b}</td><td class="pc">{bar}</td></tr>'
+    return ('<div class="zb-table-wrap"><table class="zb-table zb-stats"><thead><tr><th class="tm">Stat</th>'
+            '<th>Per game</th><th>Per 40 / rate</th><th class="pc">League percentile</th></tr></thead>'
+            f'<tbody>{body}</tbody></table></div>')
+
+
+def onoff_cards(on: dict, off: dict) -> str:
+    def card(title, d, cls=""):
+        return (f'<div class="zb-oo {cls}"><span>{title}</span><div class="zb-oo-row">'
+                f'<div><b>{d["ORtg"]:.1f}</b><small>ORtg</small></div><div><b>{d["DRtg"]:.1f}</b><small>DRtg</small></div>'
+                f'<div><b style="color:{GOOD if d["Net"] >= 0 else BAD}">{d["Net"]:+.1f}</b><small>Net</small></div></div>'
+                f'<em>{int(d["poss"])} possessions</em></div>')
+    diff = {k: on[k] - off[k] for k in ("ORtg", "DRtg", "Net")}
+    diff_html = (f'<div class="zb-oo diff"><span>Impact (on − off)</span><div class="zb-oo-row">'
+                 f'<div><b style="color:{GOOD if diff["ORtg"] >= 0 else BAD}">{diff["ORtg"]:+.1f}</b><small>ORtg</small></div>'
+                 f'<div><b style="color:{GOOD if diff["DRtg"] <= 0 else BAD}">{diff["DRtg"]:+.1f}</b><small>DRtg</small></div>'
+                 f'<div><b style="color:{GOOD if diff["Net"] >= 0 else BAD}">{diff["Net"]:+.1f}</b><small>Net</small></div>'
+                 f'</div><em>per 100 possessions</em></div>')
+    return f'<div class="zb-oos">{card("On court", on, "on")}{card("Off court", off)}{diff_html}</div>'
+
+
 # ---------------------------------------------------------------- CSS
 CSS = f"""
 <style>
 /* ---------- base ---------- */
-.block-container{{padding-top:1.6rem;max-width:1380px}}
+.block-container{{padding-top:3.6rem;max-width:1380px}}
 h1,h2,h3,h4{{font-family:{HEAD_FONT};letter-spacing:.2px}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stSidebar"] [data-testid="stSidebarNav"] a span{{font-weight:600}}
@@ -293,8 +339,11 @@ h1,h2,h3,h4{{font-family:{HEAD_FONT};letter-spacing:.2px}}
   margin-bottom:10px;background:#fff}}
 .mx-unit .faces{{display:flex}}
 .mx-unit .faces img{{width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:top center;
-  border:3px solid #fff;margin-left:-12px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12)}}
-.mx-unit .faces img:first-child{{margin-left:0}}
+  border:3px solid #fff;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12);transition:transform .15s}}
+.mx-unit .faces a{{margin-left:-12px;display:inline-block}} .mx-unit .faces a:first-child{{margin-left:0}}
+.mx-unit .faces a:hover img{{transform:translateY(-3px) scale(1.06)}}
+a.mx-link,a.mx-link:hover{{text-decoration:none;color:inherit;display:block}}
+a.mx-chip{{text-decoration:none;color:{INK}}} a.mx-chip:hover{{border-color:{RED};color:{RED}}}
 .mx-unit .txt{{flex:1;font-size:.9rem;font-weight:600}}
 .mx-unit .txt span{{font-weight:400}}
 .mx-unit .net{{font-family:{HEAD_FONT};font-weight:800;font-size:1.7rem}}
@@ -321,5 +370,32 @@ h1,h2,h3,h4{{font-family:{HEAD_FONT};letter-spacing:.2px}}
   margin:2px 0 10px}}
 .zb-side-team img{{width:36px;height:40px;object-fit:contain}}
 .zb-side-team b{{font-size:.92rem}}
+/* ---------- player page ---------- */
+.zb-back{{display:inline-block;margin:0 0 10px;font-size:.85rem;font-weight:600;color:{MAROON} !important;
+  text-decoration:none !important;background:#fff;border:1px solid {LINE};border-radius:999px;padding:5px 14px}}
+.zb-back:hover{{color:{RED} !important;border-color:{RED}}}
+.zb-pphoto img{{width:120px;height:120px;border-radius:50%;object-fit:cover;object-position:top center;
+  border:4px solid rgba(255,255,255,.85);background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.3)}}
+.zb-pteam{{display:flex;align-items:center;gap:8px}} .zb-pteam img{{width:22px;height:24px;object-fit:contain}}
+.zb-pnum{{font-size:2rem;opacity:.65;margin-left:6px}}
+.zb-stats td{{padding:6px 8px}} .zb-stats tr.grp td{{background:#FAF7F5;font-family:{HEAD_FONT};font-weight:700;
+  text-transform:uppercase;letter-spacing:1px;color:{MAROON};text-align:left;font-size:.85rem}}
+.zb-stats td:first-child{{text-align:left}} .zb-stats th.pc,.zb-stats td.pc{{width:34%;text-align:left}}
+.zb-pcw{{display:flex;align-items:center;gap:8px}} .zb-pcw .zb-pb-bar{{flex:1;margin:0}}
+.zb-stats td.pc small{{color:{MUTED};width:22px;text-align:right}}
+.zb-oos{{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}}
+.zb-oo{{background:#fff;border:1px solid {LINE};border-radius:16px;padding:14px 16px}}
+.zb-oo.on{{border-top:4px solid {RED}}} .zb-oo.diff{{background:#FBF6F4}}
+.zb-oo span{{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:{MUTED};font-weight:600}}
+.zb-oo-row{{display:flex;justify-content:space-between;margin:8px 0 4px}}
+.zb-oo-row b{{display:block;font-family:{HEAD_FONT};font-size:1.7rem;line-height:1}}
+.zb-oo-row small{{color:{MUTED};font-size:.72rem}}
+.zb-oo em{{font-style:normal;font-size:.75rem;color:{MUTED}}}
+.zb-duo{{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid #F3EEEC}}
+.zb-duo:last-child{{border-bottom:0}}
+.zb-duo img{{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top center}}
+.zb-duo div{{flex:1;font-size:.88rem;font-weight:600}} .zb-duo div small{{display:block;color:{MUTED};font-weight:400}}
+.zb-duo b{{font-family:{HEAD_FONT};font-size:1.35rem}}
+.zb-duo a{{color:inherit;text-decoration:none}}
 </style>
 """

@@ -105,6 +105,37 @@ def next_games(comp: str, team: str = DEFAULT_TEAM, n: int = 4) -> pd.DataFrame:
     return up
 
 
+@st.cache_data(show_spinner="Building player stats (first run only)…")
+def load_player_games(comp: str) -> pd.DataFrame:
+    """Player box scores per game (src/player_stats.py); rebuilt when the possessions are newer."""
+    import player_stats
+    folder = COMPETITIONS[comp][0]
+    data = ROOT / "data" / "processed" / folder
+    f = data / "player_games.csv"
+    if not f.exists() or f.stat().st_mtime < (data / "possessions.csv").stat().st_mtime:
+        player_stats.build(folder)
+    return pd.read_csv(f, dtype={"game_id": str, "license": str, "team_id": str})
+
+
+@st.cache_data
+def player_table(comp: str) -> pd.DataFrame:
+    """Season line of every player with her name and team (one row per player, main team)."""
+    import player_stats
+    _, tg, _, players, _ = load(comp)
+    sp = player_stats.season_players(load_player_games(comp))
+    names = players.drop_duplicates("license").set_index("license")
+    tid = tg.drop_duplicates("team_id").assign(team_id=lambda d: d["team_id"].astype(str)).set_index("team_id")["team"]
+    sp["player"] = sp["license"].map(names["player"])
+    sp["team"] = sp["team_id"].astype(str).map(tid)
+    sp["number"] = sp["license"].map(names["number"])
+    return sp.sort_values("min", ascending=False).drop_duplicates("license").reset_index(drop=True)
+
+
+def player_url(lic, comp: str) -> str:
+    from urllib.parse import quote
+    return f"./player?pid={lic}&comp={quote(comp)}"
+
+
 def render_team(COMP: str, team: str, intro=None, chips=None, home: bool = False):
     """Header, KPIs and analysis tabs of one team (used by both pages).
 
@@ -192,14 +223,14 @@ def render_team(COMP: str, team: str, intro=None, chips=None, home: bool = False
             num_txt = f"#{num}" if isinstance(num, str) and num else "&nbsp;"
             net = "–" if (pd.isna(r_.Net) or r_.poss < 50) else f"{r_.Net:+.1f}"
             net_c = ui.MUTED if net == "–" else (ui.GOOD if r_.Net >= 0 else ui.BAD)
-            cards.append(f'''<div class="mx-card" style="--tc:{TEAM_COLOR}"><span class="net" style="color:{net_c}">{net}</span>
+            cards.append(f'''<a class="mx-link" href="{player_url(lic, COMP)}" target="_self"><div class="mx-card" style="--tc:{TEAM_COLOR}"><span class="net" style="color:{net_c}">{net}</span>
 {player_img(lic, "ph", number=False)}<div class="nm">{media.short_name(info.get("player", lic))}</div><div class="no">{num_txt}</div>
 <div class="st"><span><b>{int(r_.poss)}</b>poss</span><span><b>{r_.ORtg:.0f}</b>ORtg</span>
-<span><b>{r_.DRtg:.0f}</b>DRtg</span></div></div>''')
+<span><b>{r_.DRtg:.0f}</b>DRtg</span></div></div></a>''')
         st.markdown(f'<div class="mx-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
         st.caption("On-court ratings per 100 possessions in the selected games, sorted by possessions played "
                    "(net rating hidden under 50 possessions). "
-                   "Photos load from assets/players/ (see assets/checklist.csv); a placeholder is shown until then.")
+                   "Click a player for her full profile.")
 
     # ---------------------------------------------------------------- profile
     with tab_profile:
@@ -366,7 +397,7 @@ def render_team(COMP: str, team: str, intro=None, chips=None, home: bool = False
             st.markdown(ui.section("Best units", "top 3 by net rating"), unsafe_allow_html=True)
             units = ""
             for _, u in lu.sort_values("Net", ascending=False).head(3).iterrows():
-                faces = "".join(player_img(l) for l in u["ids"].split("-"))
+                faces = "".join(f'<a href="{player_url(l, COMP)}" target="_self">{player_img(l)}</a>' for l in u["ids"].split("-"))
                 col = "#047857" if u["Net"] >= 0 else "#B91C1C"
                 units += (f'<div class="mx-unit"><div class="faces">{faces}</div><div class="txt">{u["Lineup"]}<br>'
                           f'<span style="color:#6B7280">{int(u["poss"])} poss · ORtg {u["ORtg"]:.1f} · DRtg {u["DRtg"]:.1f}'
