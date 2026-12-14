@@ -319,6 +319,52 @@ def add_possession_estimates(rows: list) -> list:
     return rows
 
 
+
+# ---------------------------------------------------------------- league coefficients
+def possession_coefficients(poss: pd.DataFrame, tg: pd.DataFrame, n_boot: int = 2000, seed: int = 7) -> pd.DataFrame:
+    """LF Endesa versions of the NBA coefficients 0.44 and 0.96, with 95% CIs.
+
+    ft_share_ending_possession = possessions used by a free-throw trip / all FTA   (NBA 0.44)
+    scale_with_0.44           = counted possessions / (FGA + TOV + 0.44*FTA - OREB) (NBA 0.96)
+    scale_with_own_ft_coef    = counted possessions / (FGA + TOV + ft_coef*FTA - OREB)
+    Only possessions used by a shot, free throw or turnover are counted (not those ended by the clock).
+    CIs: bootstrap resampling whole games, so they get narrower as the season adds games.
+    """
+    used = poss[~poss["end_event"].isin(["period_end", "game_end"])]
+    g = pd.DataFrame({
+        "used": used.groupby("game_id").size(),
+        "ft_end": used[used["end_event"] == "fthrow"].groupby("game_id").size(),
+    }).fillna(0)
+    g = g.join(tg.groupby("game_id")[["fga", "tov", "oreb", "fta"]].sum(), how="inner")
+
+    def stats(d):
+        fta = d["fta"].sum()
+        base = d["fga"].sum() + d["tov"].sum() - d["oreb"].sum()
+        ft = d["ft_end"].sum() / fta
+        return np.array([ft, d["used"].sum() / (base + 0.44 * fta), d["used"].sum() / (base + ft * fta)])
+
+    point = stats(g)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(g), size=(n_boot, len(g)))
+    boot = np.array([stats(g.iloc[i]) for i in idx])
+    lo, hi = np.percentile(boot, [2.5, 97.5], axis=0)
+    names = ["ft_share_ending_possession", "scale_with_0.44", "scale_with_own_ft_coef"]
+    notes = ["possessions used by a free-throw trip / all FTA",
+             "counted possessions / (FGA + TOV + 0.44*FTA - OREB)",
+             "counted possessions / (FGA + TOV + ft_coef*FTA - OREB)"]
+    return pd.DataFrame({"coefficient": names, "nba_reference": [0.44, 0.96, 0.96],
+                         "lf_endesa": point.round(3), "ci95_low": lo.round(3), "ci95_high": hi.round(3),
+                         "n_games": len(g), "note": notes})
+
+
+def freeze_coefficients(coefs: pd.DataFrame, label: str, n_games: int) -> None:
+    """Append the current values to docs/ (tracked by git) as the official values for a deadline."""
+    out = ROOT / "docs" / "possession_coefficients_frozen.csv"
+    rows = coefs.assign(label=label, frozen_on=pd.Timestamp.today().strftime("%Y-%m-%d"), n_games=n_games)
+    rows = rows[["label", "frozen_on", "n_games", "coefficient", "nba_reference", "lf_endesa", "ci95_low", "ci95_high"]]
+    rows.to_csv(out, mode="a", header=not out.exists(), index=False)
+    print(f"\nFrozen as '{label}' ({n_games} games) -> {out.relative_to(ROOT)}")
+
 # ---------------------------------------------------------------- main
 def process(game_id: str):
     pbp = pd.read_csv(DATA / f"{game_id}_pbp.csv", dtype={"idLicense": "string", "idTeam": "string", "idPlayer": "string"})
@@ -341,6 +387,9 @@ def process(game_id: str):
 def main() -> None:
     ap = argparse.ArgumentParser(description="Split FEB play-by-play into possessions.")
     ap.add_argument("game_ids", nargs="*")
+    ap.add_argument("--freeze", metavar="LABEL",
+                    help="save the current coefficients as the official values for a deadline, "
+                         "e.g. --freeze '2nd delivery' (appended to docs/possession_coefficients_frozen.csv)")
     args = ap.parse_args()
     ids = args.game_ids or sorted(f.name.split("_")[0] for f in DATA.glob("*_pbp.csv"))
 
@@ -380,27 +429,16 @@ def main() -> None:
               f"within +/-3: {int((d.abs() <= 3).sum())}/{len(d)}")
 
     # ---- league-specific coefficients (LF Endesa) instead of the NBA 0.44 / 0.96
-    used = poss[~poss["end_event"].isin(["period_end", "game_end"])]
-    ft_end = int((used["end_event"] == "fthrow").sum())
-    fta_all = int(tg["fta"].sum())
-    ft_coef = ft_end / fta_all
-    base = tg["fga"].sum() + tg["tov"].sum() - tg["oreb"].sum()
-    k044 = len(used) / (base + 0.44 * fta_all)
-    k_own = len(used) / (base + ft_coef * fta_all)
-    coefs = pd.DataFrame([
-        {"coefficient": "ft_share_ending_possession", "nba_reference": 0.44, "lf_endesa": round(ft_coef, 3),
-         "note": "possessions ended by a free-throw trip / all FTA"},
-        {"coefficient": "scale_with_0.44", "nba_reference": 0.96, "lf_endesa": round(k044, 3),
-         "note": "counted possessions / (FGA + TOV + 0.44*FTA - OREB)"},
-        {"coefficient": "scale_with_own_ft_coef", "nba_reference": 0.96, "lf_endesa": round(k_own, 3),
-         "note": "counted possessions / (FGA + TOV + ft_coef*FTA - OREB)"},
-    ])
+    coefs = possession_coefficients(poss, tg)
     coefs.to_csv(DATA / "possession_coefficients.csv", index=False)
-    print("\nLF Endesa possession coefficients (NBA reference in brackets):")
-    print(f"  FT share that ends a possession: {ft_coef:.3f}  (0.44)")
-    print(f"  scale factor with 0.44:          {k044:.3f}  (0.96)")
-    print(f"  scale factor with own FT coef:   {k_own:.3f}")
-    print(f"  possessions ended by the clock (period end, not used in formulas): {len(poss) - len(used)}")
+    print(f"\nLF Endesa possession coefficients ({tg['game_id'].nunique()} games, 95% CI by game bootstrap):")
+    for _, c in coefs.iterrows():
+        print(f"  {c['coefficient']:28s} {c['lf_endesa']:.3f}  (CI {c['ci95_low']:.3f}-{c['ci95_high']:.3f})"
+              f"   NBA reference {c['nba_reference']}")
+    print(f"  possessions ended by the clock (not used in formulas): "
+          f"{int(poss['end_event'].isin(['period_end', 'game_end']).sum())}")
+    if args.freeze:
+        freeze_coefficients(coefs, args.freeze, tg["game_id"].nunique())
     print(f"  second-chance points per team-game: {tg['second_chance_pts'].mean():.1f}")
 
     print(f"\nlineup problems in {len(problems)} games: " + ", ".join(f"{k} ({len(v)})" for k, v in list(problems.items())[:10]))
