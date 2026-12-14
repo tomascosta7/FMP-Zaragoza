@@ -12,13 +12,14 @@ from court import HALF, WIDTH, plotly_court_shapes  # noqa: E402
 from metrics import context_points, league_profile, lineup_ratings, phase_table, season_table  # noqa: E402
 from shots import ZONES, add_court_coords, zone_table  # noqa: E402
 import media  # noqa: E402
+import ui  # noqa: E402
 
 COMPETITIONS = {  # label -> (data folder, calendar file, data source)
     "LF Endesa": ("feb", "calendar_2026.csv", "FEB Livescore"),
     "EuroLeague Women": ("fiba", "calendar.csv", "FIBA (fiba.basketball)"),
 }
 DEFAULT_TEAM = "CASADEMONT ZARAGOZA"
-C_TEAM, C_LEAGUE, C_MISS = "#9B1B30", "#2F7FC1", "#9CA3AF"
+C_TEAM, C_LEAGUE, C_MISS = ui.RED, ui.LEAGUE, "#C9BEC1"
 
 
 
@@ -104,10 +105,11 @@ def next_games(comp: str, team: str = DEFAULT_TEAM, n: int = 4) -> pd.DataFrame:
     return up
 
 
-def render_team(COMP: str, team: str, intro=None):
+def render_team(COMP: str, team: str, intro=None, chips=None, home: bool = False):
     """Header, KPIs and analysis tabs of one team (used by both pages).
 
-    intro: optional function drawn between the KPIs and the tabs (the Zaragoza home uses it).
+    intro: optional function drawn between the KPIs and the tabs.
+    chips: extra (label, value) pairs for the banner; home: Zaragoza colours on the banner.
     """
     games, tg, poss, players, shots = load(COMP)
     season = season_table(tg)
@@ -115,12 +117,12 @@ def render_team(COMP: str, team: str, intro=None):
     PLAYER_INFO = players.set_index("license")[["player", "team", "number"]].to_dict("index")
     TEAM_COLOR = media.team_color(team)
 
-    def player_img(lic: str, cls: str = "") -> str:
+    def player_img(lic: str, cls: str = "", number: bool = True) -> str:
         """Photo (or placeholder) of a player from her licence ID."""
         row = PLAYER_INFO.get(str(lic))
         if row is None:
             return media.img(media.player_photo("?", team), cls)
-        num = row["number"] if isinstance(row["number"], str) else None
+        num = row["number"] if (number and isinstance(row["number"], str)) else None
         return media.img(media.player_photo(row["player"], row["team"], lic, num), cls,
                          media.short_name(row["player"]))
 
@@ -142,19 +144,31 @@ def render_team(COMP: str, team: str, intro=None):
     # ---------------------------------------------------------------- header
     r = season.loc[team]
     rank = lambda m, asc=False: int(season[m].rank(ascending=asc, method="min")[team])  # noqa: E731
-    st.markdown(f'''<div class="mx-head">{media.img(media.team_crest(team), "crest", team.title())}
-<div><h1>{team.title()}</h1><div class="sub">{media.img(media.competition_logo(COMP), "", COMP)}
-{COMP} · 2026-27</div></div></div>''', unsafe_allow_html=True)
-    c = st.columns(5)
-    c[0].metric("Record", f"{int(r.W)}-{int(r.L)}")
-    c[1].metric(f"Offensive rating · #{rank('ORtg')}", f"{r.ORtg:.1f}")
-    c[2].metric(f"Defensive rating · #{rank('DRtg', True)}", f"{r.DRtg:.1f}")
-    c[3].metric(f"Net rating · #{rank('Net')}", f"{r.Net:+.1f}")
-    c[4].metric(f"Pace · #{rank('Pace')}", f"{r.Pace:.1f}")
-    st.caption(f"#n = rank among the {N_TEAMS} {COMP} teams")
+    table, _ = standings(COMP, tg, team)
+    pos = int(table.loc[table["Team"].str.upper().str.split().str.join(" ") == " ".join(team.split()), "Pos"].iloc[0])
+    form = my_games["win"].tail(5).tolist()
+    banner_chips = [("Record", f"{int(r.W)}-{int(r.L)}"), ("Position", f"{pos}<small style='font-size:.9rem'>"
+                    f"/{len(table)}</small>")] + list(chips or [])
+    st.markdown(ui.banner(team, COMP, banner_chips, form, home), unsafe_allow_html=True)
+    sg = my_games.copy()
+    kpis = [
+        dict(label="Net rating", value=f"{r.Net:+.1f}", rank=rank("Net"), n=N_TEAMS, spark=sg["net"].rolling(3, 1).mean()),
+        dict(label="Off. rating", value=f"{r.ORtg:.1f}", rank=rank("ORtg"), n=N_TEAMS,
+             spark=sg["ortg"].rolling(3, 1).mean()),
+        dict(label="Def. rating", value=f"{r.DRtg:.1f}", rank=rank("DRtg", True), n=N_TEAMS,
+             spark=sg["drtg"].rolling(3, 1).mean()),
+        dict(label="Pace", value=f"{r.Pace:.1f}", rank=rank("Pace"), n=N_TEAMS, spark=sg["pace40"].rolling(3, 1).mean()),
+        dict(label="eFG%", value=f"{100 * r['eFG%']:.1f}%", rank=rank("eFG%"), n=N_TEAMS,
+             spark=100 * sg["efg"].rolling(3, 1).mean()),
+        dict(label="TOV%", value=f"{100 * r['TOV%']:.1f}%", rank=rank("TOV%", True), n=N_TEAMS,
+             spark=100 * sg["tov_pct"].rolling(3, 1).mean()),
+    ]
+    st.markdown(ui.kpi_cards(kpis), unsafe_allow_html=True)
+    st.caption(f"Season values · rank among the {N_TEAMS} {COMP} teams · line = 3-game rolling trend")
     if intro is not None:
         intro()
 
+    st.markdown(ui.section("Team analysis", "Filter games in the sidebar"), unsafe_allow_html=True)
     tab_profile, tab_roster, tab_phases, tab_shots, tab_lineups, tab_games = st.tabs(
         ["Profile", "Roster", "Game phases", "Shooting", "Lineups", "Game log"])
 
@@ -176,30 +190,33 @@ def render_team(COMP: str, team: str, intro=None):
             info = PLAYER_INFO.get(str(lic), {})
             num = info.get("number")
             num_txt = f"#{num}" if isinstance(num, str) and num else "&nbsp;"
-            net = "–" if pd.isna(r_.Net) else f"{r_.Net:+.1f}"
-            cards.append(f'''<div class="mx-card" style="--tc:{TEAM_COLOR}">{player_img(lic, "ph")}
-<div class="nm">{media.short_name(info.get("player", lic))}</div><div class="no">{num_txt}</div>
+            net = "–" if (pd.isna(r_.Net) or r_.poss < 50) else f"{r_.Net:+.1f}"
+            net_c = ui.MUTED if net == "–" else (ui.GOOD if r_.Net >= 0 else ui.BAD)
+            cards.append(f'''<div class="mx-card" style="--tc:{TEAM_COLOR}"><span class="net" style="color:{net_c}">{net}</span>
+{player_img(lic, "ph", number=False)}<div class="nm">{media.short_name(info.get("player", lic))}</div><div class="no">{num_txt}</div>
 <div class="st"><span><b>{int(r_.poss)}</b>poss</span><span><b>{r_.ORtg:.0f}</b>ORtg</span>
-<span><b>{r_.DRtg:.0f}</b>DRtg</span><span><b>{net}</b>Net</span></div></div>''')
+<span><b>{r_.DRtg:.0f}</b>DRtg</span></div></div>''')
         st.markdown(f'<div class="mx-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
-        st.caption("On-court ratings per 100 possessions in the selected games, sorted by possessions played. "
+        st.caption("On-court ratings per 100 possessions in the selected games, sorted by possessions played "
+                   "(net rating hidden under 50 possessions). "
                    "Photos load from assets/players/ (see assets/checklist.csv); a placeholder is shown until then.")
 
     # ---------------------------------------------------------------- profile
     with tab_profile:
         prof = league_profile(season, team).iloc[::-1]
         fig = go.Figure(go.Bar(
-            x=prof["percentile"], y=prof["label"], orientation="h", marker_color=C_TEAM,
+            x=prof["percentile"], y=prof["label"], orientation="h",
+            marker=dict(color=[ui.tier_color(v) for v in prof["percentile"]], cornerradius=6),
             text=prof["value_fmt"] + "  ·  #" + prof["rank"].astype(str), textposition="outside",
             customdata=prof[["value_fmt", "rank", "n", "league_median_fmt"]],
             hovertemplate="<b>%{y}</b><br>Value: %{customdata[0]}<br>Rank: %{customdata[1]} of %{customdata[2]}"
                           "<br>League median: %{customdata[3]}<br>Percentile: %{x:.0f}<extra></extra>"))
         fig.add_vline(x=50, line_dash="dash", line_color=C_LEAGUE,
-                      annotation_text="league median", annotation_font_color=C_LEAGUE)
-        fig.update_layout(height=520, margin=dict(l=10, r=10, t=30, b=10), plot_bgcolor="white",
-                          xaxis=dict(range=[0, 125], title=f"Percentile in {COMP} (100 = best)", gridcolor="#E5E7EB",
+                      annotation_text="league median", annotation_position="top right", annotation_font_color=C_LEAGUE)
+        fig.update_layout(height=520, margin=dict(l=10, r=30, t=30, b=64),
+                          xaxis=dict(range=[0, 125], title=f"Percentile in {COMP} (100 = best)", gridcolor="#EFE9E6",
                                      tickvals=[0, 25, 50, 75, 100]))
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
         st.caption("Season totals, all games. Ratings per 100 possessions; possessions built from play-by-play.")
 
     # ---------------------------------------------------------------- shooting
@@ -235,11 +252,11 @@ def render_team(COMP: str, team: str, intro=None):
                                              "q": d["quarter"], "t": d["time"], "dist": d["dist_m"].round(1)}),
                     hovertemplate="<b>%{customdata[0]}</b> · " + name.lower() + "<br>%{customdata[1]} · %{customdata[5]} m"
                                   "<br>%{customdata[2]}<br>Q%{customdata[3]} %{customdata[4]}<extra></extra>"))
-            court.update_layout(shapes=plotly_court_shapes(), height=560, plot_bgcolor="white",
+            court.update_layout(shapes=plotly_court_shapes("#B89F86", 1.6), height=560, plot_bgcolor="#F7EEE2",
                                 margin=dict(l=0, r=0, t=30, b=0), legend=dict(orientation="h", y=1.04, x=0),
                                 xaxis=dict(range=[-0.3, WIDTH + 0.3], visible=False),
                                 yaxis=dict(range=[-0.3, HALF + 0.3], visible=False, scaleanchor="x"))
-            st.plotly_chart(court, width="stretch")
+            st.plotly_chart(court, width="stretch", theme=None)
             fg = s["made"].mean() if len(s) else 0
             st.caption(f"{len(s)} field-goal attempts · FG {fg:.1%} · {s['pts'].sum() / max(len(s), 1):.2f} points per shot")
         with right:
@@ -254,11 +271,11 @@ def render_team(COMP: str, team: str, intro=None):
                                   customdata=lt[["share", "fg_pct"]],
                                   hovertemplate="<b>%{y}</b><br>%{x:.2f} pts/shot · FG %{customdata[1]:.1%}"
                                                 "<br>%{customdata[0]:.0%} of shots<extra>League</extra>"))
-            bars.update_layout(barmode="group", height=560, plot_bgcolor="white",
+            bars.update_layout(barmode="group", height=560,
                                title=dict(text="Points per shot by zone", y=0.98),
-                               margin=dict(l=10, r=10, t=80, b=10), legend=dict(orientation="h", y=1.02, x=0, yanchor="bottom"),
-                               yaxis=dict(autorange="reversed"), xaxis=dict(gridcolor="#E5E7EB", title="Points per shot"))
-            st.plotly_chart(bars, width="stretch")
+                               margin=dict(l=10, r=30, t=80, b=64), legend=dict(orientation="h", y=1.02, x=0, yanchor="bottom"),
+                               yaxis=dict(autorange="reversed"), xaxis=dict(gridcolor="#EFE9E6", title="Points per shot"))
+            st.plotly_chart(bars, width="stretch", theme=None)
 
     # ---------------------------------------------------------------- game phases
     with tab_phases:
@@ -281,19 +298,19 @@ def render_team(COMP: str, team: str, intro=None):
                              text=pt["league_PPP"].map("{:.2f}".format), textposition="outside",
                              hovertemplate="%{x}<br>League PPP %{y:.2f}<extra></extra>"))
         fig.update_layout(title="Points per possession" + (" allowed" if side == "def" else ""), barmode="group",
-                          height=380, plot_bgcolor="white", margin=dict(l=10, r=10, t=40, b=10),
-                          legend=dict(orientation="h", y=-0.15), yaxis=dict(gridcolor="#E5E7EB", rangemode="tozero"))
-        c1.plotly_chart(fig, width="stretch")
+                          height=380, margin=dict(l=10, r=30, t=40, b=64),
+                          legend=dict(orientation="h", y=-0.15), yaxis=dict(gridcolor="#EFE9E6", rangemode="tozero"))
+        c1.plotly_chart(fig, width="stretch", theme=None)
 
         fig = go.Figure()
         fig.add_trace(go.Bar(name=team.title(), x=pt["phase"], y=100 * pt["team_share"], marker_color=C_TEAM,
                              text=(100 * pt["team_share"]).map("{:.0f}%".format), textposition="outside"))
         fig.add_trace(go.Bar(name="League", x=pt["phase"], y=100 * pt["league_share"], marker_color=C_LEAGUE,
                              text=(100 * pt["league_share"]).map("{:.0f}%".format), textposition="outside"))
-        fig.update_layout(title="Share of possessions", barmode="group", height=380, plot_bgcolor="white",
-                          margin=dict(l=10, r=10, t=40, b=10), legend=dict(orientation="h", y=-0.15),
-                          yaxis=dict(gridcolor="#E5E7EB", ticksuffix="%", rangemode="tozero"))
-        c2.plotly_chart(fig, width="stretch")
+        fig.update_layout(title="Share of possessions", barmode="group", height=380,
+                          margin=dict(l=10, r=30, t=40, b=64), legend=dict(orientation="h", y=-0.15),
+                          yaxis=dict(gridcolor="#EFE9E6", ticksuffix="%", rangemode="tozero"))
+        c2.plotly_chart(fig, width="stretch", theme=None)
 
         show = pt[["phase", "team_poss", "team_share", "team_PPP", "league_PPP", "PPP_diff", "team_eFG%", "team_TOV%"]].copy()
         for c_ in ["team_share", "team_eFG%", "team_TOV%"]:
@@ -312,7 +329,7 @@ def render_team(COMP: str, team: str, intro=None):
                    "or first attempt ≤ 8 s after an inbound (dead-ball turnover or non-shooting foul). "
                    f"League = all {COMP} games. Small samples (set pieces) with caution.")
 
-        st.subheader("Points by situation (per game)")
+        st.markdown(ui.section("Points by situation", "per game"), unsafe_allow_html=True)
         cp = context_points(poss)
         mine = context_points(team_poss)
         labels = {"pts_off_to": "Points off turnovers", "transition_pts": "Transition points",
@@ -335,17 +352,18 @@ def render_team(COMP: str, team: str, intro=None):
             st.info("No lineup reaches that number of possessions in the selected games.")
         else:
             fig = go.Figure(go.Bar(
-                x=lu["Net"], y=lu["Lineup"], orientation="h", marker_color=C_TEAM,
-                text=lu["Net"].map("{:+.1f}".format), textposition="outside",
+                x=lu["Net"], y=lu["Lineup"], orientation="h",
+                marker=dict(color=[ui.GOOD if v >= 0 else "#DC2626" for v in lu["Net"]], cornerradius=5),
+                text=lu["Net"].map("{:+.1f}".format), textposition="outside", cliponaxis=False,
                 customdata=lu[["poss", "ORtg", "DRtg"]],
                 hovertemplate="<b>%{y}</b><br>Net %{x:+.1f}<br>ORtg %{customdata[1]:.1f} · DRtg %{customdata[2]:.1f}"
                               "<br>%{customdata[0]} possessions<extra></extra>"))
-            fig.update_layout(height=max(300, 34 * len(lu) + 80), plot_bgcolor="white",
-                              margin=dict(l=10, r=10, t=10, b=10),
-                              xaxis=dict(title="Net rating (per 100 possessions)", gridcolor="#E5E7EB", zeroline=True,
-                                         zerolinecolor="#6B7280"))
-            st.plotly_chart(fig, width="stretch")
-            st.subheader("Best units")
+            fig.update_layout(height=max(300, 34 * len(lu) + 80),
+                              margin=dict(l=10, r=30, t=10, b=64),
+                              xaxis=dict(title="Net rating (per 100 possessions)", gridcolor="#EFE9E6", zeroline=True,
+                                         zerolinecolor="#B8A9AE"))
+            st.plotly_chart(fig, width="stretch", theme=None)
+            st.markdown(ui.section("Best units", "top 3 by net rating"), unsafe_allow_html=True)
             units = ""
             for _, u in lu.sort_values("Net", ascending=False).head(3).iterrows():
                 faces = "".join(player_img(l) for l in u["ids"].split("-"))
@@ -364,8 +382,8 @@ def render_team(COMP: str, team: str, intro=None):
     with tab_games:
         gl = my_games[my_games["game_id"].isin(sel_games)].copy()
         strip = "".join(
-            f'<div class="mx-game" style="--rc:{"#047857" if w else "#B91C1C"}">R{r_} · {"vs" if h else "@"}<br>'
-            f'{media.img(media.team_crest(o), "", o.title())}<br>{o.title()[:16]}<div class="sc">{"W" if w else "L"} '
+            f'<div class="mx-game" style="--rc:{ui.GOOD if w else "#DC2626"}">R{r_} · {"vs" if h else "@"}<br>'
+            f'{media.img(media.team_crest(o), "", o.title())}<div class="on">{o.title()}</div><div class="sc">{"W" if w else "L"} '
             f'{p}-{op}</div></div>'
             for r_, h, o, w, p, op in zip(gl["round"], gl["home"], gl["opp"], gl["win"], gl["pts"], gl["opp_pts"]))
         st.markdown(f'<div class="mx-games">{strip}</div>', unsafe_allow_html=True)
@@ -375,10 +393,10 @@ def render_team(COMP: str, team: str, intro=None):
                              customdata=gl[["ortg", "drtg", "poss"]],
                              hovertemplate="<b>%{x}</b><br>Net %{y:+.1f}<br>ORtg %{customdata[0]:.1f} · DRtg %{customdata[1]:.1f}"
                                            "<br>%{customdata[2]} possessions<extra></extra>"))
-        fig.update_layout(height=380, plot_bgcolor="white", margin=dict(l=10, r=10, t=10, b=10),
-                          yaxis=dict(title="Net rating", gridcolor="#E5E7EB", zerolinecolor="#6B7280"),
+        fig.update_layout(height=380, margin=dict(l=10, r=30, t=10, b=64),
+                          yaxis=dict(title="Net rating", gridcolor="#EFE9E6", zerolinecolor="#B8A9AE"),
                           xaxis=dict(showticklabels=False))
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
         show = gl[["label", "poss", "ortg", "drtg", "net", "efg", "tov_pct", "orb_pct", "ftr"]].rename(columns={
             "label": "Game", "poss": "Poss", "ortg": "ORtg", "drtg": "DRtg", "net": "Net", "efg": "eFG%",
             "tov_pct": "TOV%", "orb_pct": "ORB%", "ftr": "FT rate"})

@@ -1,9 +1,10 @@
 """Competitors: scout any other team of the competition and build a scouting report."""
+import pandas as pd
 import streamlit as st
 
-from core import DEFAULT_TEAM, league_profile, load, media, phase_table, render_team, season_table
+from core import DEFAULT_TEAM, league_profile, load, media, next_games, phase_table, render_team, season_table, ui
 
-COMP = st.session_state.get("competition", "LF Endesa")
+COMP = st.session_state.get("competition") or "LF Endesa"
 _, tg, poss, players, _ = load(COMP)
 season = season_table(tg)
 teams = sorted(t for t in season.index if t != DEFAULT_TEAM)
@@ -11,8 +12,9 @@ if st.session_state.get("competitor") not in teams:
     st.session_state.pop("competitor", None)
 
 st.sidebar.markdown("**Scout a team**")
-team = st.sidebar.selectbox("Team", teams, key="competitor", format_func=lambda t: t.title())
-st.sidebar.markdown(f'<div class="mx-side">{media.img(media.team_crest(team))}<b>{team.title()}</b></div>',
+team = st.sidebar.selectbox("Team", teams, key="competitor", format_func=lambda t: t.title(),
+                            label_visibility="collapsed")
+st.sidebar.markdown(f'<div class="zb-side-team">{media.img(media.team_crest(team))}<b>{team.title()}</b></div>',
                     unsafe_allow_html=True)
 
 
@@ -25,35 +27,37 @@ def report():
     top = tp["lic"].value_counts().head(5)
     names = players.set_index("license")["player"].to_dict()
 
-    st.markdown(f"#### Scouting report · {team.title()}")
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.markdown("**Strengths**")
-        for _, r in prof.head(3).iterrows():
-            st.markdown(f"- {r['label']}: {r['value_fmt']} (#{r['rank']} of {r['n']})")
-    with c2:
-        st.markdown("**Weaknesses**")
-        for _, r in prof.tail(3).iloc[::-1].iterrows():
-            st.markdown(f"- {r['label']}: {r['value_fmt']} (#{r['rank']} of {r['n']})")
-    with c3:
-        st.markdown("**Game phases**")
-        b = off.sort_values("PPP_diff", ascending=False).iloc[0]
-        w = dfn.sort_values("PPP_diff", ascending=False).iloc[0]
-        st.markdown(f"- Most dangerous: {b['phase']} ({b['team_PPP']:.2f} PPP, {b['PPP_diff']:+.2f} vs league)")
-        st.markdown(f"- Weakest defense: {w['phase']} ({w['team_PPP']:.2f} PPP allowed, {w['PPP_diff']:+.2f})")
+    def bars(df):
+        return ui.pct_bars([(r["label"], r["value_fmt"], r["percentile"], f"#{r['rank']}/{r['n']}")
+                            for _, r in df.iterrows()])
+
+    b = off.sort_values("PPP_diff", ascending=False).iloc[0]
+    w = dfn.sort_values("PPP_diff", ascending=False).iloc[0]
     chips = "".join(f'<div class="mx-chip">{media.img(media.player_photo(names.get(l, "?"), team, l))}'
                     f'{media.short_name(names.get(l, l))}</div>' for l in top.index)
-    st.markdown("**Most used players** (offensive possessions on court)")
-    st.markdown(f'<div class="mx-strip">{chips}</div>', unsafe_allow_html=True)
-    st.caption("First version, generated from the season data (all games). The full pre-game report "
-               "(matchups, game plan, keys to the game) comes later.")
+    st.markdown(f'''<div class="zb-report">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px">
+<div><h5>Strengths</h5>{bars(prof.head(4))}</div>
+<div><h5>Weaknesses</h5>{bars(prof.tail(4).iloc[::-1])}</div>
+<div><h5>Game phases</h5>
+<div class="zb-phase"><span>Most dangerous attack</span><b>{b["phase"]}</b>
+<small>{b["team_PPP"]:.2f} PPP · {b["PPP_diff"]:+.2f} vs league</small></div>
+<div class="zb-phase"><span>Weakest defense</span><b>{w["phase"]}</b>
+<small>{w["team_PPP"]:.2f} PPP allowed · {w["PPP_diff"]:+.2f} vs league</small></div></div></div>
+<h5 style="margin-top:6px">Most used players</h5><div class="mx-strip">{chips}</div>
+<div style="color:#7A6E72;font-size:.8rem">First version, generated from the season data (all games). The full
+pre-game report (matchups, game plan, keys to the game) comes later.</div></div>''', unsafe_allow_html=True)
 
 
 def intro():
-    if st.toggle("Scouting report", key="show_report", help="Generate a short report on this team"):
-        with st.container(border=True):
-            report()
-    st.divider()
+    st.markdown(ui.section("Scouting report", "Season summary of this opponent"), unsafe_allow_html=True)
+    if st.toggle("Show scouting report", key="show_report", value=True):
+        report()
 
 
-render_team(COMP, team, intro)
+chips = []
+up = next_games(COMP, n=30)
+nxt = up[up["opp"] == team]
+if not nxt.empty and pd.notna(nxt["date"].iloc[0]):
+    chips.append(("Next vs Zaragoza", nxt["date"].iloc[0].strftime("%d %b")))
+render_team(COMP, team, intro, chips=chips)

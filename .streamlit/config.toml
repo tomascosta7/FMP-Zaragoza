@@ -1,0 +1,58 @@
+[server]
+enableStaticServing = true
+
+[theme]
+base = "light"
+primaryColor = "#C8102E"
+backgroundColor = "#F6F3F1"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#22181C"
+linkColor = "#C8102E"
+borderColor = "#E8E1DD"
+showWidgetBorder = true
+baseRadius = "10px"
+font = "Inter, sans-serif"
+headingFont = "'Barlow Condensed', Inter, sans-serif"
+baseFontSize = 15
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/inter-latin-400-normal.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/inter-latin-500-normal.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/inter-latin-600-normal.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/inter-latin-700-normal.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "Barlow Condensed"
+url = "app/static/fonts/barlow-condensed-latin-600-normal.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Barlow Condensed"
+url = "app/static/fonts/barlow-condensed-latin-700-normal.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "Barlow Condensed"
+url = "app/static/fonts/barlow-condensed-latin-800-normal.woff2"
+weight = 800
+
+[theme.sidebar]
+backgroundColor = "#4A152E"
+secondaryBackgroundColor = "#5E2140"
+textColor = "#F7EDEF"
+primaryColor = "#FF6B7D"
+borderColor = "#6E2C4B"
