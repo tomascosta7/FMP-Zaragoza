@@ -49,6 +49,15 @@ python src/scrapers/feb_scraper.py 2522866
 python src/parse_feb.py 2522866
 ```
 
+## App (prototype)
+
+```bash
+streamlit run app/app.py
+```
+
+Team scouting view: league-percentile profile, interactive shot chart with zone efficiency,
+lineup ratings and game log. Filters: team, games, players, zones.
+
 ## Data sources
 
 - Federación Española de Baloncesto — FEB Livescore (baloncestoenvivo.feb.es): play-by-play,

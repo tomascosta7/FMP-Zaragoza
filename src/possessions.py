@@ -4,10 +4,23 @@ Possession parser for FEB play-by-play (LF Endesa).
 Splits every game into possessions and builds team-game stats (pace, ORtg/DRtg,
 Four Factors), checked against the official box score.
 
+Possession definition (NBAstuffer / Dean Oliver,
+https://www.nbastuffer.com/analytics101/possession/): a team uses a possession each time it
+  1. makes a field goal,
+  2. misses a field goal and does not get the offensive rebound,
+  3. turns the ball over (player or team turnover),
+  4. goes to the line for 2-3 free throws and makes the last one, or misses it without
+     getting the offensive rebound.
+Possessions are COUNTED event by event from the play-by-play (not estimated); the
+estimation formulas are computed only to validate the count (team_games.csv).
+
 Rules
-- A possession belongs to the team with the ball; it ends with a made field goal
-  (or the last free throw of an and-one/foul trip), a defensive rebound, a turnover
-  or the end of the period. Offensive rebounds continue the same possession.
+- A possession belongs to the team with the ball; it ends with one of the events above
+  or the end of the period. Offensive rebounds continue the same possession (they are
+  logged as second chances, not new possessions).
+- And-one free throws and technical free throws do not use a possession.
+- Unsportsmanlike / disqualifying / disruptive fouls (FIBA): the fouled team shoots and
+  keeps the ball, so the same possession continues (checked on the 2026-27 data).
 - Rebounds are classified offensive/defensive from the team of the previous miss.
 - Team "rebounds" after a missed non-final free throw are dead-ball records: ignored.
 - Free throws from technical fouls do not change possession (points counted apart).
@@ -122,6 +135,18 @@ def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.D
         if cur is None:
             return
         cur["end_type"], cur["end_s"] = end_type, end_s
+        last = cur["_last"] or (None, False, False, None)
+        # event that used the possession: shoot / fthrow / turnover (lose or offensive foul)
+        # event that used the possession (for the possession definition / formulas)
+        if end_type == "turnover":
+            ev = "turnover"
+        elif end_type in ("period_end", "game_end"):
+            ev = last[0] if last[0] in ("shoot", "fthrow") else "period_end"  # buzzer miss = used
+        else:  # made FG / made FT / defensive rebound: the last shot or free throw used it
+            ev = cur.get("_last_shot") or "shoot"
+        if ev == "fthrow" and cur.get("_ft_andone"):
+            ev = "shoot"  # and-one: the field goal used the possession, not the free throw
+        cur["end_event"] = ev
         cur["duration_s"] = end_s - cur["start_s"] if end_s is not None and cur["start_s"] is not None else None
         rows.append(cur)
         prev_end_type, prev_end_s = end_type, end_s
@@ -165,19 +190,26 @@ def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.D
                 "off_lineup": "-".join(sorted(on_court[o])), "def_lineup": "-".join(sorted(on_court[1 - o])),
                 "pts": 0, "fga": 0, "fgm": 0, "fg3a": 0, "fg3m": 0, "fta": 0, "ftm": 0,
                 "oreb": 0, "tov": 0, "ast": 0, "tech_pts_off": 0, "tech_pts_def": 0,
+                "second_chance_pts": 0, "_after_oreb": False,
                 "_last": None,
             }
             if len(on_court[o]) != 5 or len(on_court[1 - o]) != 5:
                 issues.append(f"lineup size {len(on_court[o])}/{len(on_court[1 - o])} at {r['clock_key']}")
 
         cur["pts"] += int(r["pts"])
+        if cur["_after_oreb"]:
+            cur["second_chance_pts"] += int(r["pts"])
         if a == "shoot":
-            cur["fga"] += 1; cur["fgm"] += int(r["made"])
+            cur["fga"] += 1; cur["fgm"] += int(r["made"]); cur["_last_shot"] = "shoot"
+            if r["made"]:
+                cur["_made_fg_clock"] = r["clock_key"]
             cur["fg3a"] += int(r["is_3"]); cur["fg3m"] += int(r["is_3"] and r["made"])
         elif a == "fthrow":
-            cur["fta"] += 1; cur["ftm"] += int(r["made"])
+            cur["fta"] += 1; cur["ftm"] += int(r["made"]); cur["_last_shot"] = "fthrow"
+            cur["_ft_andone"] = cur.get("_made_fg_clock") == r["clock_key"]
         elif a == "rebound" and r["reb_type"] == "off":
             cur["oreb"] += 1
+            cur["_after_oreb"] = True
         elif a == "lose" or r["synthetic_to"]:
             cur["tov"] += 1
         elif a == "assist":
@@ -187,7 +219,7 @@ def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.D
     close("game_end", df["elapsed_s"].max())
     poss = pd.DataFrame(rows)
     if not poss.empty:
-        poss = poss.drop(columns=["_o", "_last"])
+        poss = poss.drop(columns=["_o", "_last", "_after_oreb", "_made_fg_clock", "_ft_andone", "_last_shot"], errors="ignore")
         poss.insert(1, "poss_num", range(1, len(poss) + 1))
     return poss, issues
 
@@ -242,6 +274,7 @@ def team_game_stats(poss: pd.DataFrame, df: pd.DataFrame, box: pd.DataFrame, tea
             "fga": int(fga), "fgm": int(fgm), "fg3a": int(mine["fg3a"].sum()), "fg3m": int(fg3m),
             "fta": int(mine["fta"].sum()) + tech_fta, "ftm": int(mine["ftm"].sum()) + tech_ftm,
             "oreb": int(mine["oreb"].sum()), "dreb": dreb, "tov": int(mine["tov"].sum()), "ast": int(mine["ast"].sum()),
+            "second_chance_pts": int(mine["second_chance_pts"].sum()),
             "efg": round((fgm + 0.5 * fg3m) / fga, 3) if fga else None,
             "tov_pct": round(mine["tov"].sum() / n, 3) if n else None,
             "orb_pct": round(mine["oreb"].sum() / (mine["oreb"].sum() + opp_dreb), 3) if (mine["oreb"].sum() + opp_dreb) else None,
@@ -265,7 +298,25 @@ def team_game_stats(poss: pd.DataFrame, df: pd.DataFrame, box: pd.DataFrame, tea
             ]:
                 checks.append({"game_id": game_id, "team": teams[o]["name"], "stat": name,
                                "pbp": int(ours), "box": int(theirs), "diff": int(ours) - int(theirs)})
+    out = add_possession_estimates(out)
     return pd.DataFrame(out), pd.DataFrame(checks)
+
+
+def add_possession_estimates(rows: list) -> list:
+    """Possession estimation formulas from NBAstuffer, used only to validate the PBP count.
+
+    basic : 0.96 * (FGA + TOV + 0.44*FTA - OREB)
+    oliver: 0.5 * [(FGA + 0.4*FTA - 1.07*ORB%*(FGA-FGM) + TOV) + same for the opponent]
+    """
+    for i, r in enumerate(rows):
+        o = rows[1 - i]
+        r["poss_est_basic"] = round(0.96 * (r["fga"] + r["tov"] + 0.44 * r["fta"] - r["oreb"]), 1)
+
+        def side(a, b):
+            orb = a["oreb"] / (a["oreb"] + b["dreb"]) if (a["oreb"] + b["dreb"]) else 0
+            return a["fga"] + 0.4 * a["fta"] - 1.07 * orb * (a["fga"] - a["fgm"]) + a["tov"]
+        r["poss_est_oliver"] = round(0.5 * (side(r, o) + side(o, r)), 1)
+    return rows
 
 
 # ---------------------------------------------------------------- main
@@ -317,6 +368,41 @@ def main() -> None:
     print("\nCheck vs official box score (team-games with an exact match):")
     for stat, g in checks.groupby("stat"):
         print(f"  {stat:13s} {int((g['diff'] == 0).sum()):3d}/{len(g)}   mean abs diff {g['diff'].abs().mean():.2f}")
+    # ---- validation of the PBP count against the NBAstuffer estimation formulas
+    print("\nPBP count vs estimation formulas (per team-game):")
+    used_n = (poss[poss["end_event"].isin(["period_end", "game_end"]) == False]
+              .groupby(["game_id", "off_team_id"]).size().rename("poss_used"))
+    tg = tg.merge(used_n, left_on=["game_id", "team_id"], right_index=True, how="left")
+    tg.to_csv(DATA / "team_games.csv", index=False)
+    for col in ("poss_est_basic", "poss_est_oliver"):
+        d = tg["poss_used"] - tg[col]
+        print(f"  {col:16s} mean diff {d.mean():+.2f}   mean abs diff {d.abs().mean():.2f}   "
+              f"within +/-3: {int((d.abs() <= 3).sum())}/{len(d)}")
+
+    # ---- league-specific coefficients (LF Endesa) instead of the NBA 0.44 / 0.96
+    used = poss[~poss["end_event"].isin(["period_end", "game_end"])]
+    ft_end = int((used["end_event"] == "fthrow").sum())
+    fta_all = int(tg["fta"].sum())
+    ft_coef = ft_end / fta_all
+    base = tg["fga"].sum() + tg["tov"].sum() - tg["oreb"].sum()
+    k044 = len(used) / (base + 0.44 * fta_all)
+    k_own = len(used) / (base + ft_coef * fta_all)
+    coefs = pd.DataFrame([
+        {"coefficient": "ft_share_ending_possession", "nba_reference": 0.44, "lf_endesa": round(ft_coef, 3),
+         "note": "possessions ended by a free-throw trip / all FTA"},
+        {"coefficient": "scale_with_0.44", "nba_reference": 0.96, "lf_endesa": round(k044, 3),
+         "note": "counted possessions / (FGA + TOV + 0.44*FTA - OREB)"},
+        {"coefficient": "scale_with_own_ft_coef", "nba_reference": 0.96, "lf_endesa": round(k_own, 3),
+         "note": "counted possessions / (FGA + TOV + ft_coef*FTA - OREB)"},
+    ])
+    coefs.to_csv(DATA / "possession_coefficients.csv", index=False)
+    print("\nLF Endesa possession coefficients (NBA reference in brackets):")
+    print(f"  FT share that ends a possession: {ft_coef:.3f}  (0.44)")
+    print(f"  scale factor with 0.44:          {k044:.3f}  (0.96)")
+    print(f"  scale factor with own FT coef:   {k_own:.3f}")
+    print(f"  possessions ended by the clock (period end, not used in formulas): {len(poss) - len(used)}")
+    print(f"  second-chance points per team-game: {tg['second_chance_pts'].mean():.1f}")
+
     print(f"\nlineup problems in {len(problems)} games: " + ", ".join(f"{k} ({len(v)})" for k, v in list(problems.items())[:10]))
 
 

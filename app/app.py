@@ -1,0 +1,197 @@
+"""Casademont Zaragoza — match analysis app (prototype).
+
+Run from the project folder:
+    streamlit run app/app.py
+"""
+import sys
+from pathlib import Path
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from court import HALF, WIDTH, plotly_court_shapes  # noqa: E402
+from metrics import league_profile, lineup_ratings, season_table  # noqa: E402
+from shots import ZONES, add_court_coords, zone_table  # noqa: E402
+
+DATA = ROOT / "data" / "processed" / "feb"
+DEFAULT_TEAM = "CASADEMONT ZARAGOZA"
+C_TEAM, C_LEAGUE, C_MISS = "#9B1B30", "#2F7FC1", "#9CA3AF"
+
+st.set_page_config(page_title="Zaragoza · Match Analysis", layout="wide")
+
+
+# ---------------------------------------------------------------- data
+@st.cache_data
+def load():
+    games = pd.read_csv(DATA / "games.csv", dtype=str)
+    tg = pd.read_csv(DATA / "team_games.csv", dtype={"game_id": str})
+    poss = pd.read_csv(DATA / "possessions.csv", dtype={"game_id": str, "off_lineup": str, "def_lineup": str})
+    players = pd.read_csv(DATA / "players.csv", dtype={"license": str})
+    cal = pd.read_csv(DATA / "calendar_2026.csv", dtype={"game_id": str})
+    shots = pd.concat([pd.read_csv(f, dtype={"game_id": str}) for f in sorted(DATA.glob("*_shots.csv"))],
+                      ignore_index=True)
+    shots = add_court_coords(shots)
+    rounds = cal.set_index("game_id")["round"].to_dict()
+    tg["round"] = tg["game_id"].map(rounds)
+    shots["round"] = shots["game_id"].map(rounds)
+    return games, tg, poss, players, shots
+
+
+games, tg, poss, players, shots = load()
+season = season_table(tg)
+
+# ---------------------------------------------------------------- sidebar
+st.sidebar.title("Match Analysis")
+st.sidebar.caption("Prototype · LF Endesa 2026-27 · data: FEB Livescore")
+teams = sorted(season.index)
+team = st.sidebar.selectbox("Team", teams, index=teams.index(DEFAULT_TEAM))
+
+my_games = tg[tg["team"] == team].sort_values("round")
+my_games["label"] = [f"R{r} · {'vs' if h else '@'} {o.title()} · {'W' if w else 'L'} {p}-{op}"
+                     for r, h, o, w, p, op in zip(my_games["round"], my_games["home"], my_games["opp"],
+                                                  my_games["win"], my_games["pts"], my_games["opp_pts"])]
+last_n = st.sidebar.radio("Games", ["All", "Last 5", "Custom"], horizontal=True)
+if last_n == "All":
+    sel_games = my_games["game_id"].tolist()
+elif last_n == "Last 5":
+    sel_games = my_games["game_id"].tail(5).tolist()
+else:
+    pick = st.sidebar.multiselect("Choose games", my_games["label"].tolist(), default=my_games["label"].tolist())
+    sel_games = my_games.loc[my_games["label"].isin(pick), "game_id"].tolist()
+st.sidebar.caption(f"{len(sel_games)} of {len(my_games)} games selected")
+
+# ---------------------------------------------------------------- header
+r = season.loc[team]
+rank = lambda m, asc=False: int(season[m].rank(ascending=asc, method="min")[team])  # noqa: E731
+st.title(team.title())
+c = st.columns(5)
+c[0].metric("Record", f"{int(r.W)}-{int(r.L)}")
+c[1].metric(f"Offensive rating · #{rank('ORtg')}", f"{r.ORtg:.1f}")
+c[2].metric(f"Defensive rating · #{rank('DRtg', True)}", f"{r.DRtg:.1f}")
+c[3].metric(f"Net rating · #{rank('Net')}", f"{r.Net:+.1f}")
+c[4].metric(f"Pace · #{rank('Pace')}", f"{r.Pace:.1f}")
+st.caption("#n = rank among the 16 LF Endesa teams")
+
+tab_profile, tab_shots, tab_lineups, tab_games = st.tabs(["Profile", "Shooting", "Lineups", "Game log"])
+
+# ---------------------------------------------------------------- profile
+with tab_profile:
+    prof = league_profile(season, team).iloc[::-1]
+    fig = go.Figure(go.Bar(
+        x=prof["percentile"], y=prof["label"], orientation="h", marker_color=C_TEAM,
+        text=prof["value_fmt"] + "  ·  #" + prof["rank"].astype(str), textposition="outside",
+        customdata=prof[["value_fmt", "rank", "n", "league_median_fmt"]],
+        hovertemplate="<b>%{y}</b><br>Value: %{customdata[0]}<br>Rank: %{customdata[1]} of %{customdata[2]}"
+                      "<br>League median: %{customdata[3]}<br>Percentile: %{x:.0f}<extra></extra>"))
+    fig.add_vline(x=50, line_dash="dash", line_color=C_LEAGUE,
+                  annotation_text="league median", annotation_font_color=C_LEAGUE)
+    fig.update_layout(height=520, margin=dict(l=10, r=10, t=30, b=10), plot_bgcolor="white",
+                      xaxis=dict(range=[0, 125], title="Percentile in LF Endesa (100 = best)", gridcolor="#E5E7EB",
+                                 tickvals=[0, 25, 50, 75, 100]))
+    st.plotly_chart(fig, width="stretch")
+    st.caption("Season totals, all games. Ratings per 100 possessions; possessions built from play-by-play.")
+
+# ---------------------------------------------------------------- shooting
+with tab_shots:
+    s_team = shots[(shots["team_name"] == team) & shots["game_id"].isin(sel_games)]
+    names = sorted(s_team["player_name"].dropna().unique())
+    f1, f2, f3 = st.columns([2, 1, 1])
+    who = f1.multiselect("Players", names, placeholder="All players")
+    zone_pick = f2.multiselect("Zones", ZONES, placeholder="All zones")
+    result = f3.radio("Result", ["All", "Made", "Missed"], horizontal=True)
+    s = s_team
+    if who:
+        s = s[s["player_name"].isin(who)]
+    if zone_pick:
+        s = s[s["zone"].isin(zone_pick)]
+    if result != "All":
+        s = s[s["made"] == (1 if result == "Made" else 0)]
+
+    left, right = st.columns([1, 1.1])
+    with left:
+        court = go.Figure()
+        for made, color, name, symbol in [(0, C_MISS, "Missed", "circle-open"), (1, C_TEAM, "Made", "circle")]:
+            d = s[s["made"] == made]
+            gm = d["game_id"].map(my_games.set_index("game_id")["label"])
+            court.add_trace(go.Scattergl(
+                x=d["cx"], y=d["cy"], mode="markers", name=name,
+                marker=dict(color=color, size=8, symbol=symbol, line=dict(width=1, color="white" if made else color)),
+                customdata=pd.DataFrame({"p": d["player_name"].str.title(), "z": d["zone"], "g": gm,
+                                         "q": d["quarter"], "t": d["time"], "dist": d["dist_m"].round(1)}),
+                hovertemplate="<b>%{customdata[0]}</b> · " + name.lower() + "<br>%{customdata[1]} · %{customdata[5]} m"
+                              "<br>%{customdata[2]}<br>Q%{customdata[3]} %{customdata[4]}<extra></extra>"))
+        court.update_layout(shapes=plotly_court_shapes(), height=560, plot_bgcolor="white",
+                            margin=dict(l=0, r=0, t=30, b=0), legend=dict(orientation="h", y=1.04, x=0),
+                            xaxis=dict(range=[-0.3, WIDTH + 0.3], visible=False),
+                            yaxis=dict(range=[-0.3, HALF + 0.3], visible=False, scaleanchor="x"))
+        st.plotly_chart(court, width="stretch")
+        fg = s["made"].mean() if len(s) else 0
+        st.caption(f"{len(s)} field-goal attempts · FG {fg:.1%} · {s['pts'].sum() / max(len(s), 1):.2f} points per shot")
+    with right:
+        zt = zone_table(s_team[s_team["player_name"].isin(who)] if who else s_team)
+        lt = zone_table(shots)
+        bars = go.Figure()
+        bars.add_trace(go.Bar(y=ZONES, x=zt["pps"], orientation="h", name="Selection", marker_color=C_TEAM,
+                              customdata=zt[["share", "fg_pct", "fga"]],
+                              hovertemplate="<b>%{y}</b><br>%{x:.2f} pts/shot · FG %{customdata[1]:.1%}"
+                                            "<br>%{customdata[0]:.0%} of shots (%{customdata[2]} FGA)<extra>Selection</extra>"))
+        bars.add_trace(go.Bar(y=ZONES, x=lt["pps"], orientation="h", name="League", marker_color=C_LEAGUE,
+                              customdata=lt[["share", "fg_pct"]],
+                              hovertemplate="<b>%{y}</b><br>%{x:.2f} pts/shot · FG %{customdata[1]:.1%}"
+                                            "<br>%{customdata[0]:.0%} of shots<extra>League</extra>"))
+        bars.update_layout(barmode="group", height=560, plot_bgcolor="white",
+                           title=dict(text="Points per shot by zone", y=0.98),
+                           margin=dict(l=10, r=10, t=80, b=10), legend=dict(orientation="h", y=1.02, x=0, yanchor="bottom"),
+                           yaxis=dict(autorange="reversed"), xaxis=dict(gridcolor="#E5E7EB", title="Points per shot"))
+        st.plotly_chart(bars, width="stretch")
+
+# ---------------------------------------------------------------- lineups
+with tab_lineups:
+    min_poss = st.slider("Minimum possessions (offense + defense)", 10, 200, 30, step=10)
+    lu = lineup_ratings(poss[poss["game_id"].isin(sel_games)], team, players, min_poss).sort_values("Net")
+    if lu.empty:
+        st.info("No lineup reaches that number of possessions in the selected games.")
+    else:
+        fig = go.Figure(go.Bar(
+            x=lu["Net"], y=lu["Lineup"], orientation="h", marker_color=C_TEAM,
+            text=lu["Net"].map("{:+.1f}".format), textposition="outside",
+            customdata=lu[["poss", "ORtg", "DRtg"]],
+            hovertemplate="<b>%{y}</b><br>Net %{x:+.1f}<br>ORtg %{customdata[1]:.1f} · DRtg %{customdata[2]:.1f}"
+                          "<br>%{customdata[0]} possessions<extra></extra>"))
+        fig.update_layout(height=max(300, 34 * len(lu) + 80), plot_bgcolor="white",
+                          margin=dict(l=10, r=10, t=10, b=10),
+                          xaxis=dict(title="Net rating (per 100 possessions)", gridcolor="#E5E7EB", zeroline=True,
+                                     zerolinecolor="#6B7280"))
+        st.plotly_chart(fig, width="stretch")
+        st.dataframe(lu.sort_values("poss", ascending=False), hide_index=True, width="stretch", column_config={
+            "ORtg": st.column_config.NumberColumn(format="%.1f"), "DRtg": st.column_config.NumberColumn(format="%.1f"),
+            "Net": st.column_config.NumberColumn(format="%+.1f"), "poss": "Poss", "off_poss": "Off poss",
+            "def_poss": "Def poss"})
+        st.caption("Small samples: treat units under ~100 possessions with caution.")
+
+# ---------------------------------------------------------------- game log
+with tab_games:
+    gl = my_games[my_games["game_id"].isin(sel_games)].copy()
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=gl["label"], y=gl["net"],
+                         marker_color=[C_TEAM if w else C_MISS for w in gl["win"]],
+                         customdata=gl[["ortg", "drtg", "poss"]],
+                         hovertemplate="<b>%{x}</b><br>Net %{y:+.1f}<br>ORtg %{customdata[0]:.1f} · DRtg %{customdata[1]:.1f}"
+                                       "<br>%{customdata[2]} possessions<extra></extra>"))
+    fig.update_layout(height=380, plot_bgcolor="white", margin=dict(l=10, r=10, t=10, b=10),
+                      yaxis=dict(title="Net rating", gridcolor="#E5E7EB", zerolinecolor="#6B7280"),
+                      xaxis=dict(showticklabels=False))
+    st.plotly_chart(fig, width="stretch")
+    show = gl[["label", "poss", "ortg", "drtg", "net", "efg", "tov_pct", "orb_pct", "ftr"]].rename(columns={
+        "label": "Game", "poss": "Poss", "ortg": "ORtg", "drtg": "DRtg", "net": "Net", "efg": "eFG%",
+        "tov_pct": "TOV%", "orb_pct": "ORB%", "ftr": "FT rate"})
+    for col in ["eFG%", "TOV%", "ORB%"]:
+        show[col] = 100 * show[col]
+    st.dataframe(show, hide_index=True, width="stretch", column_config={
+        "ORtg": st.column_config.NumberColumn(format="%.1f"), "DRtg": st.column_config.NumberColumn(format="%.1f"),
+        "Net": st.column_config.NumberColumn(format="%+.1f"), "eFG%": st.column_config.NumberColumn(format="%.1f%%"),
+        "TOV%": st.column_config.NumberColumn(format="%.1f%%"), "ORB%": st.column_config.NumberColumn(format="%.1f%%"),
+        "FT rate": st.column_config.NumberColumn(format="%.3f")})
