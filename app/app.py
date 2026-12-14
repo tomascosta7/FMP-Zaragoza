@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from court import HALF, WIDTH, plotly_court_shapes  # noqa: E402
 from metrics import context_points, league_profile, lineup_ratings, phase_table, season_table  # noqa: E402
 from shots import ZONES, add_court_coords, zone_table  # noqa: E402
+import media  # noqa: E402
 
 COMPETITIONS = {  # label -> (data folder, calendar file, data source)
     "LF Endesa": ("feb", "calendar_2026.csv", "FEB Livescore"),
@@ -24,6 +25,7 @@ DEFAULT_TEAM = "CASADEMONT ZARAGOZA"
 C_TEAM, C_LEAGUE, C_MISS = "#9B1B30", "#2F7FC1", "#9CA3AF"
 
 st.set_page_config(page_title="Zaragoza · Match Analysis", layout="wide")
+st.markdown(media.CSS, unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------- data
@@ -42,7 +44,30 @@ def load(comp: str):
     rounds = cal.set_index("game_id")["round"].to_dict()
     tg["round"] = tg["game_id"].map(rounds)
     shots["round"] = shots["game_id"].map(rounds)
+    players["number"] = players["license"].map(jersey_numbers(DATA))
     return games, tg, poss, players, shots
+
+
+def jersey_numbers(DATA: Path) -> dict:
+    """Licence -> shirt number, from the FEB box scores (FIBA data has no numbers: initials only)."""
+    box = sorted(DATA.glob("*_boxscore.csv"))
+    if not box:
+        return {}
+    b = pd.concat([pd.read_csv(f, usecols=["id", "no"], dtype=str) for f in box]).dropna()
+    pbp = pd.concat([pd.read_csv(f, usecols=["idPlayer", "idLicense"], dtype=str)
+                     for f in sorted(DATA.glob("*_pbp.csv"))]).dropna().drop_duplicates()
+    m = pbp.merge(b.drop_duplicates(), left_on="idPlayer", right_on="id")
+    return m.groupby("idLicense")["no"].agg(lambda x: x.mode().iat[0]).to_dict()
+
+
+def player_img(lic: str, cls: str = "") -> str:
+    """Photo (or placeholder) of a player from her licence ID."""
+    row = PLAYER_INFO.get(str(lic))
+    if row is None:
+        return media.img(media.player_photo("?", team), cls)
+    num = row["number"] if isinstance(row["number"], str) else None
+    return media.img(media.player_photo(row["player"], row["team"], lic, num), cls,
+                     media.short_name(row["player"]))
 
 
 # ---------------------------------------------------------------- sidebar
@@ -53,7 +78,12 @@ games, tg, poss, players, shots = load(COMP)
 season = season_table(tg)
 N_TEAMS = len(season)
 teams = sorted(season.index)
-team = st.sidebar.selectbox("Team", teams, index=teams.index(DEFAULT_TEAM))
+team = st.sidebar.selectbox("Team", teams, index=teams.index(DEFAULT_TEAM),
+                            format_func=lambda t: t.title())
+st.sidebar.markdown(f'<div class="mx-side">{media.img(media.team_crest(team))}<b>{team.title()}</b></div>',
+                    unsafe_allow_html=True)
+PLAYER_INFO = players.set_index("license")[["player", "team", "number"]].to_dict("index")
+TEAM_COLOR = media.team_color(team)
 
 my_games = tg[tg["team"] == team].sort_values("round")
 my_games["label"] = [f"R{r} · {'vs' if h else '@'} {o.title()} · {'W' if w else 'L'} {p}-{op}"
@@ -72,7 +102,9 @@ st.sidebar.caption(f"{len(sel_games)} of {len(my_games)} games selected")
 # ---------------------------------------------------------------- header
 r = season.loc[team]
 rank = lambda m, asc=False: int(season[m].rank(ascending=asc, method="min")[team])  # noqa: E731
-st.title(team.title())
+st.markdown(f'''<div class="mx-head">{media.img(media.team_crest(team), "crest", team.title())}
+<div><h1>{team.title()}</h1><div class="sub">{media.img(media.competition_logo(COMP), "", COMP)}
+{COMP} · 2026-27</div></div></div>''', unsafe_allow_html=True)
 c = st.columns(5)
 c[0].metric("Record", f"{int(r.W)}-{int(r.L)}")
 c[1].metric(f"Offensive rating · #{rank('ORtg')}", f"{r.ORtg:.1f}")
@@ -81,8 +113,35 @@ c[3].metric(f"Net rating · #{rank('Net')}", f"{r.Net:+.1f}")
 c[4].metric(f"Pace · #{rank('Pace')}", f"{r.Pace:.1f}")
 st.caption(f"#n = rank among the {N_TEAMS} {COMP} teams")
 
-tab_profile, tab_phases, tab_shots, tab_lineups, tab_games = st.tabs(
-    ["Profile", "Game phases", "Shooting", "Lineups", "Game log"])
+tab_profile, tab_roster, tab_phases, tab_shots, tab_lineups, tab_games = st.tabs(
+    ["Profile", "Roster", "Game phases", "Shooting", "Lineups", "Game log"])
+
+# ---------------------------------------------------------------- roster
+with tab_roster:
+    tp = poss[poss["game_id"].isin(sel_games)]
+    on_o = tp[tp["off_team"] == team].assign(lic=lambda d: d["off_lineup"].str.split("-")).explode("lic")
+    on_d = tp[tp["def_team"] == team].assign(lic=lambda d: d["def_lineup"].str.split("-")).explode("lic")
+    o = on_o.groupby("lic").agg(off_poss=("pts", "size"), pts_for=("pts", "sum"))
+    d = on_d.groupby("lic").agg(def_poss=("pts", "size"), pts_against=("pts", "sum"))
+    ro = o.join(d, how="outer").fillna(0)
+    ro["ORtg"] = 100 * ro["pts_for"] / ro["off_poss"].where(ro["off_poss"] > 0)
+    ro["DRtg"] = 100 * ro["pts_against"] / ro["def_poss"].where(ro["def_poss"] > 0)
+    ro["Net"] = ro["ORtg"] - ro["DRtg"]
+    ro["poss"] = ro["off_poss"] + ro["def_poss"]
+    ro = ro[ro.index.isin(players.loc[players["team"] == team, "license"])].sort_values("poss", ascending=False)
+    cards = []
+    for lic, r_ in ro.iterrows():
+        info = PLAYER_INFO.get(str(lic), {})
+        num = info.get("number")
+        num_txt = f"#{num}" if isinstance(num, str) and num else "&nbsp;"
+        net = "–" if pd.isna(r_.Net) else f"{r_.Net:+.1f}"
+        cards.append(f'''<div class="mx-card" style="--tc:{TEAM_COLOR}">{player_img(lic, "ph")}
+<div class="nm">{media.short_name(info.get("player", lic))}</div><div class="no">{num_txt}</div>
+<div class="st"><span><b>{int(r_.poss)}</b>poss</span><span><b>{r_.ORtg:.0f}</b>ORtg</span>
+<span><b>{r_.DRtg:.0f}</b>DRtg</span><span><b>{net}</b>Net</span></div></div>''')
+    st.markdown(f'<div class="mx-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
+    st.caption("On-court ratings per 100 possessions in the selected games, sorted by possessions played. "
+               "Photos load from assets/players/ (see assets/checklist.csv); a placeholder is shown until then.")
 
 # ---------------------------------------------------------------- profile
 with tab_profile:
@@ -112,6 +171,10 @@ with tab_shots:
     s = s_team
     if who:
         s = s[s["player_name"].isin(who)]
+        lic_by_name = players[players["team"] == team].set_index("player")["license"].to_dict()
+        chips = "".join(f'<div class="mx-chip">{player_img(lic_by_name.get(n, ""))}{media.short_name(n)}</div>'
+                        for n in who)
+        st.markdown(f'<div class="mx-strip">{chips}</div>', unsafe_allow_html=True)
     if zone_pick:
         s = s[s["zone"].isin(zone_pick)]
     if result != "All":
@@ -240,7 +303,16 @@ with tab_lineups:
                           xaxis=dict(title="Net rating (per 100 possessions)", gridcolor="#E5E7EB", zeroline=True,
                                      zerolinecolor="#6B7280"))
         st.plotly_chart(fig, width="stretch")
-        st.dataframe(lu.sort_values("poss", ascending=False), hide_index=True, width="stretch", column_config={
+        st.subheader("Best units")
+        units = ""
+        for _, u in lu.sort_values("Net", ascending=False).head(3).iterrows():
+            faces = "".join(player_img(l) for l in u["ids"].split("-"))
+            col = "#047857" if u["Net"] >= 0 else "#B91C1C"
+            units += (f'<div class="mx-unit"><div class="faces">{faces}</div><div class="txt">{u["Lineup"]}<br>'
+                      f'<span style="color:#6B7280">{int(u["poss"])} poss · ORtg {u["ORtg"]:.1f} · DRtg {u["DRtg"]:.1f}'
+                      f'</span></div><div class="net" style="color:{col}">{u["Net"]:+.1f}</div></div>')
+        st.markdown(units, unsafe_allow_html=True)
+        st.dataframe(lu.drop(columns="ids").sort_values("poss", ascending=False), hide_index=True, width="stretch", column_config={
             "ORtg": st.column_config.NumberColumn(format="%.1f"), "DRtg": st.column_config.NumberColumn(format="%.1f"),
             "Net": st.column_config.NumberColumn(format="%+.1f"), "poss": "Poss", "off_poss": "Off poss",
             "def_poss": "Def poss"})
@@ -249,6 +321,12 @@ with tab_lineups:
 # ---------------------------------------------------------------- game log
 with tab_games:
     gl = my_games[my_games["game_id"].isin(sel_games)].copy()
+    strip = "".join(
+        f'<div class="mx-game" style="--rc:{"#047857" if w else "#B91C1C"}">R{r_} · {"vs" if h else "@"}<br>'
+        f'{media.img(media.team_crest(o), "", o.title())}<br>{o.title()[:16]}<div class="sc">{"W" if w else "L"} '
+        f'{p}-{op}</div></div>'
+        for r_, h, o, w, p, op in zip(gl["round"], gl["home"], gl["opp"], gl["win"], gl["pts"], gl["opp_pts"]))
+    st.markdown(f'<div class="mx-games">{strip}</div>', unsafe_allow_html=True)
     fig = go.Figure()
     fig.add_trace(go.Bar(x=gl["label"], y=gl["net"],
                          marker_color=[C_TEAM if w else C_MISS for w in gl["win"]],

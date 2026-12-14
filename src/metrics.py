@@ -76,7 +76,8 @@ def lineup_ratings(poss: pd.DataFrame, team: str, players: pd.DataFrame, min_pos
     name = players.set_index("license")["player"].to_dict()
     short = {k: v.split(". ", 1)[-1].title() for k, v in name.items()}
     lu["Lineup"] = [" · ".join(sorted(short.get(p, p) for p in str(k).split("-"))) for k in lu.index]
-    return lu.reset_index(drop=True)[["Lineup", "poss", "off_poss", "def_poss", "ORtg", "DRtg", "Net"]]
+    lu["ids"] = lu.index.astype(str)  # licence IDs of the five players (for photos in the app)
+    return lu.reset_index(drop=True)[["Lineup", "poss", "off_poss", "def_poss", "ORtg", "DRtg", "Net", "ids"]]
 
 
 # ---------------------------------------------------------------- game phases

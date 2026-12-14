@@ -1,0 +1,497 @@
+kind,competition,team,player,file,found
+competition,LF Endesa,,,competitions/lf-endesa.png,False
+competition,EuroLeague Women,,,competitions/euroleague-women.png,False
+team,LF Endesa,AZULMARINO MALLORCA PALMA,,teams/azulmarino-mallorca-palma.png,False
+team,LF Endesa,BAXI FERROL,,teams/baxi-ferrol.png,False
+team,LF Endesa,CADI LA SEU,,teams/cadi-la-seu.png,False
+team,LF Endesa,CASADEMONT ZARAGOZA,,teams/casademont-zaragoza.png,True
+team,LF Endesa,CELTA  FEMXA ZORKA,,teams/celta-femxa-zorka.png,False
+team,LF Endesa,DURÁN MAQUINARIA ENSINO,,teams/duran-maquinaria-ensino.png,False
+team,LF Endesa,HOZONO GLOBAL JAIRIS,,teams/hozono-global-jairis.png,False
+team,LF Endesa,IMPULSO 360 ESTEPONA,,teams/impulso-360-estepona.png,False
+team,LF Endesa,INNOVA-TSN LEGANÉS,,teams/innova-tsn-leganes.png,False
+team,LF Endesa,INVERSUS GERNIKA BIZKAIA,,teams/inversus-gernika-bizkaia.png,False
+team,LF Endesa,KUTXABANK ARASKI,,teams/kutxabank-araski.png,False
+team,LF Endesa,MEINS AVENIDA,,teams/meins-avenida.png,False
+team,LF Endesa,MIRAI EUSKOTREN,,teams/mirai-euskotren.png,False
+team,LF Endesa,MOVISTAR ESTUDIANTES,,teams/movistar-estudiantes.png,False
+team,LF Endesa,SPAR GIRONA,,teams/spar-girona.png,False
+team,LF Endesa,VALENCIA B.C.,,teams/valencia-basket.png,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,A. TORRENS SALOM,players/azulmarino-mallorca-palma/a-torrens.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,B. MILLAN MODIA,players/azulmarino-mallorca-palma/b-millan.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,C. GRANDE PARDO,players/azulmarino-mallorca-palma/c-grande.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,F. DIALLO BAGAYOGO,players/azulmarino-mallorca-palma/f-diallo.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,G. DEMBELE,players/azulmarino-mallorca-palma/g-dembele.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,I. JUNIO MBULITO,players/azulmarino-mallorca-palma/i-junio.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,K. ALEXANDER,players/azulmarino-mallorca-palma/k-alexander.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,K. HOLM,players/azulmarino-mallorca-palma/k-holm.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,M. ARROJO JIMENEZ,players/azulmarino-mallorca-palma/m-arrojo.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,M. ESPAÑA ALMENDRO,players/azulmarino-mallorca-palma/m-espana.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,M. GREEN,players/azulmarino-mallorca-palma/m-green.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,S. KONE,players/azulmarino-mallorca-palma/s-kone.jpg,False
+player,LF Endesa,AZULMARINO MALLORCA PALMA,Y. EJIM,players/azulmarino-mallorca-palma/y-ejim.jpg,False
+player,LF Endesa,BAXI FERROL,C. MELIA,players/baxi-ferrol/c-melia.jpg,False
+player,LF Endesa,BAXI FERROL,C. PERMUY GOMEZ,players/baxi-ferrol/c-permuy.jpg,False
+player,LF Endesa,BAXI FERROL,E. BALDONEDO VILA,players/baxi-ferrol/e-baldonedo.jpg,False
+player,LF Endesa,BAXI FERROL,E. CASTEDO POTENTE,players/baxi-ferrol/e-castedo.jpg,False
+player,LF Endesa,BAXI FERROL,G. MESTRES RICART,players/baxi-ferrol/g-mestres.jpg,False
+player,LF Endesa,BAXI FERROL,I. BELOSEVIC,players/baxi-ferrol/i-belosevic.jpg,False
+player,LF Endesa,BAXI FERROL,K. GALICKOVA,players/baxi-ferrol/k-galickova.jpg,False
+player,LF Endesa,BAXI FERROL,K. SOTOLOVÁ,players/baxi-ferrol/k-sotolova.jpg,False
+player,LF Endesa,BAXI FERROL,M. DOOGAN,players/baxi-ferrol/m-doogan.jpg,False
+player,LF Endesa,BAXI FERROL,N. PRIEDE,players/baxi-ferrol/n-priede.jpg,False
+player,LF Endesa,BAXI FERROL,S. MARTÍNEZ SANJURJO,players/baxi-ferrol/s-martinez.jpg,False
+player,LF Endesa,BAXI FERROL,S. SHAW,players/baxi-ferrol/s-shaw.jpg,False
+player,LF Endesa,BAXI FERROL,T. EKE BENITEZ,players/baxi-ferrol/t-eke.jpg,False
+player,LF Endesa,CADI LA SEU,A. DONARSKI,players/cadi-la-seu/a-donarski.jpg,False
+player,LF Endesa,CADI LA SEU,A. ORSILI,players/cadi-la-seu/a-orsili.jpg,False
+player,LF Endesa,CADI LA SEU,A. PALMA JORGE,players/cadi-la-seu/a-palma.jpg,False
+player,LF Endesa,CADI LA SEU,L. RAVENTOS ROIG,players/cadi-la-seu/l-raventos.jpg,False
+player,LF Endesa,CADI LA SEU,L. SONTAG,players/cadi-la-seu/l-sontag.jpg,False
+player,LF Endesa,CADI LA SEU,M. AVIÑOA CANALS,players/cadi-la-seu/m-avinoa.jpg,False
+player,LF Endesa,CADI LA SEU,M. MATA GALINDO,players/cadi-la-seu/m-mata.jpg,False
+player,LF Endesa,CADI LA SEU,M. MORALES ROMERO,players/cadi-la-seu/m-morales.jpg,False
+player,LF Endesa,CADI LA SEU,N. NIARE,players/cadi-la-seu/n-niare.jpg,False
+player,LF Endesa,CADI LA SEU,P. MBU,players/cadi-la-seu/p-mbu.jpg,False
+player,LF Endesa,CADI LA SEU,P. SUÁREZ AZCÁRATE,players/cadi-la-seu/p-suarez.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,A. SHEPPARD,players/casademont-zaragoza/a-sheppard.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,C. BRITO HERNÁNDEZ,players/casademont-zaragoza/c-brito.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,H. OMA GIRALT,players/casademont-zaragoza/h-oma.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,K. VITOLA,players/casademont-zaragoza/k-vitola.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,L. FLORES COSTA,players/casademont-zaragoza/l-flores.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,M. HEMPE,players/casademont-zaragoza/m-hempe.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,M. ORTIZ VIVES,players/casademont-zaragoza/m-ortiz.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,N. FINGALL,players/casademont-zaragoza/n-fingall.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,N. HERMOSA MONREAL,players/casademont-zaragoza/n-hermosa.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,O. BANKOLE,players/casademont-zaragoza/o-bankole.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,V. VORACKOVA,players/casademont-zaragoza/v-vorackova.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,Y. GARZON,players/casademont-zaragoza/y-garzon.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,A. RODRIGUEZ VIDAL,players/celta-femxa-zorka/a-rodriguez.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,C. SAMSON,players/celta-femxa-zorka/c-samson.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,D. BERMEJO ESCRIBANO,players/celta-femxa-zorka/d-bermejo.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,D. CABRERA BACCON,players/celta-femxa-zorka/d-cabrera.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,E. RONSIEK,players/celta-femxa-zorka/e-ronsiek.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,L. ERIKSTRUP,players/celta-femxa-zorka/l-erikstrup.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,L. VORPAHL,players/celta-femxa-zorka/l-vorpahl.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,M. GAKDENG,players/celta-femxa-zorka/m-gakdeng.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,M. GEA BECERRA,players/celta-femxa-zorka/m-gea.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,P. SALINAS MASCUÑANA,players/celta-femxa-zorka/p-salinas.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,T. SABEL,players/celta-femxa-zorka/t-sabel.jpg,False
+player,LF Endesa,CELTA  FEMXA ZORKA,U. RODRÍGUEZ SILVA,players/celta-femxa-zorka/u-rodriguez.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,A. SILJADE,players/duran-maquinaria-ensino/a-siljade.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,A. VILARO ARAGONES,players/duran-maquinaria-ensino/a-vilaro.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,E. GARFELLA BEJAR,players/duran-maquinaria-ensino/e-garfella.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,H. VAN SCHAIK,players/duran-maquinaria-ensino/h-van.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,K. WILLIAMS,players/duran-maquinaria-ensino/k-williams.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,L. EKH,players/duran-maquinaria-ensino/l-ekh.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,L. LÓPEZ TALLÓN,players/duran-maquinaria-ensino/l-lopez.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,L. SAKEVICIUTE,players/duran-maquinaria-ensino/l-sakeviciute.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,M. DEMBELE TRAORE,players/duran-maquinaria-ensino/m-dembele.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,M. HAIDARA,players/duran-maquinaria-ensino/m-haidara.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,N. BOSCH DURAN,players/duran-maquinaria-ensino/n-bosch.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,P. WILLIAMS,players/duran-maquinaria-ensino/p-williams.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,T. YURKEVICHUS,players/duran-maquinaria-ensino/t-yurkevichus.jpg,False
+player,LF Endesa,DURÁN MAQUINARIA ENSINO,Z. HERNANDEZ ORTIZ,players/duran-maquinaria-ensino/z-hernandez.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,A. AYUSO BAGUR,players/hozono-global-jairis/a-ayuso.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,A. PRIETO MARTINEZ,players/hozono-global-jairis/a-prieto.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,B. MASSEY,players/hozono-global-jairis/b-massey.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,C. COSTA RUIZ,players/hozono-global-jairis/c-costa.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,E. BESSOIR,players/hozono-global-jairis/e-bessoir.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,J. HOBBS,players/hozono-global-jairis/j-hobbs.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,L. GIL COLLADO,players/hozono-global-jairis/l-gil.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,M. ALSINA ALBERICH,players/hozono-global-jairis/m-alsina.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,M. MANE,players/hozono-global-jairis/m-mane.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,S. HILL,players/hozono-global-jairis/s-hill.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,T. ALARCON OTERO,players/hozono-global-jairis/t-alarcon.jpg,False
+player,LF Endesa,HOZONO GLOBAL JAIRIS,T. LOPEZ VICENTE,players/hozono-global-jairis/t-lopez.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,A. GERVASINI LACORZANA,players/impulso-360-estepona/a-gervasini.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,A. SANCHEZ RAMOS PEREDA,players/impulso-360-estepona/a-sanchez.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,C. MUHATE PEÑA,players/impulso-360-estepona/c-muhate.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,L. BARAZA RAMIREZ,players/impulso-360-estepona/l-baraza.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,L. HOWARD,players/impulso-360-estepona/l-howard.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,L. RODRIGUEZ ARRIBAS,players/impulso-360-estepona/l-rodriguez.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,L. WESTERIK,players/impulso-360-estepona/l-westerik.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,M. GRETTER,players/impulso-360-estepona/m-gretter.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,M. HEIDE,players/impulso-360-estepona/m-heide.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,M. ORTEGA CAMPOS,players/impulso-360-estepona/m-ortega.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,S. WATTS,players/impulso-360-estepona/s-watts.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,T. MOORE,players/impulso-360-estepona/t-moore.jpg,False
+player,LF Endesa,IMPULSO 360 ESTEPONA,U. DIALLO DIENG,players/impulso-360-estepona/u-diallo.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,A. GIL PORRAS,players/innova-tsn-leganes/a-gil.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,A. SAHIE,players/innova-tsn-leganes/a-sahie.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,A. SANGARE,players/innova-tsn-leganes/a-sangare.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,C. OSAZUWA OMORUYI,players/innova-tsn-leganes/c-osazuwa.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,E. RODRIGUEZ DOMINGUEZ,players/innova-tsn-leganes/e-rodriguez.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,I. LAHUERTA MENDOZA,players/innova-tsn-leganes/i-lahuerta.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,K. ERJAVEC,players/innova-tsn-leganes/k-erjavec.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,M. ESPIN DE SANCHO,players/innova-tsn-leganes/m-espin.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,M. JOINER,players/innova-tsn-leganes/m-joiner.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,N. DRIESSEN,players/innova-tsn-leganes/n-driessen.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,N. ROSIC,players/innova-tsn-leganes/n-rosic.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,R. AGUILAR MOTTA,players/innova-tsn-leganes/r-aguilar.jpg,False
+player,LF Endesa,INNOVA-TSN LEGANÉS,R. IGBOWKE,players/innova-tsn-leganes/r-igbowke.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,A. OLAETA LARRAURI,players/inversus-gernika-bizkaia/a-olaeta.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,A. SALVADORES ALVAREZ,players/inversus-gernika-bizkaia/a-salvadores.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,A. VONLEH,players/inversus-gernika-bizkaia/a-vonleh.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,E. BOSGANA,players/inversus-gernika-bizkaia/e-bosgana.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,E. MATARRANZ MARTÍN,players/inversus-gernika-bizkaia/e-matarranz.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,E. PUIGGROS ROVIRA,players/inversus-gernika-bizkaia/e-puiggros.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,J. BROWN,players/inversus-gernika-bizkaia/j-brown.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,L. MCSPADDEN,players/inversus-gernika-bizkaia/l-mcspadden.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,M. REGULEZ TORREALDAY,players/inversus-gernika-bizkaia/m-regulez.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,S. GALANOPOULOS,players/inversus-gernika-bizkaia/s-galanopoulos.jpg,False
+player,LF Endesa,INVERSUS GERNIKA BIZKAIA,S. RIDARD,players/inversus-gernika-bizkaia/s-ridard.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,A. LOPEZ RODRIGUEZ,players/kutxabank-araski/a-lopez.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,A. STANACEV,players/kutxabank-araski/a-stanacev.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,J. MUNGO LANZETTI,players/kutxabank-araski/j-mungo.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,K. HIGGINS,players/kutxabank-araski/k-higgins.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,K. RAKOVIC,players/kutxabank-araski/k-rakovic.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,L. LAHTINEN,players/kutxabank-araski/l-lahtinen.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,L. PIERA FLO,players/kutxabank-araski/l-piera.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,M. BROTONS PASCUAL,players/kutxabank-araski/m-brotons.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,M. ROTERS DUBININA,players/kutxabank-araski/m-roters.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,M. SANZ ARRANZ,players/kutxabank-araski/m-sanz.jpg,False
+player,LF Endesa,KUTXABANK ARASKI,N. DUDASOVA,players/kutxabank-araski/n-dudasova.jpg,False
+player,LF Endesa,MEINS AVENIDA,C. SORIANO PEREZ,players/meins-avenida/c-soriano.jpg,False
+player,LF Endesa,MEINS AVENIDA,D. ANGEL VILLEN,players/meins-avenida/d-angel.jpg,False
+player,LF Endesa,MEINS AVENIDA,E. BENITO DÍEZ,players/meins-avenida/e-benito.jpg,False
+player,LF Endesa,MEINS AVENIDA,E. JOHANSSON,players/meins-avenida/e-johansson.jpg,False
+player,LF Endesa,MEINS AVENIDA,I. SANTIBAÑEZ HERRERO,players/meins-avenida/i-santibanez.jpg,False
+player,LF Endesa,MEINS AVENIDA,K. BROWN,players/meins-avenida/k-brown.jpg,False
+player,LF Endesa,MEINS AVENIDA,M. CANELLA RODRIGUEZ,players/meins-avenida/m-canella.jpg,False
+player,LF Endesa,MEINS AVENIDA,M. FASSINA,players/meins-avenida/m-fassina.jpg,False
+player,LF Endesa,MEINS AVENIDA,N. GUTIERREZ ACEVEDO,players/meins-avenida/n-gutierrez.jpg,False
+player,LF Endesa,MEINS AVENIDA,R. MIKULASIKOVA,players/meins-avenida/r-mikulasikova.jpg,False
+player,LF Endesa,MEINS AVENIDA,S. MAWULI,players/meins-avenida/s-mawuli.jpg,False
+player,LF Endesa,MEINS AVENIDA,S. OUSFAR,players/meins-avenida/s-ousfar.jpg,False
+player,LF Endesa,MEINS AVENIDA,S. ROUMY,players/meins-avenida/s-roumy.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,G. CAPEL CILLA,players/mirai-euskotren/g-capel.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,I. ARIZTIMUÑO LOPEZ,players/mirai-euskotren/i-ariztimuno.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,I. MURUA TXINTXURRETA,players/mirai-euskotren/i-murua.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,I. TATE,players/mirai-euskotren/i-tate.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,K. FAYE,players/mirai-euskotren/k-faye.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,L. GONZALEZ DUARTE,players/mirai-euskotren/l-gonzalez.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,M. ERAUNCETAMURGIL AYESTARAN,players/mirai-euskotren/m-erauncetamurgil.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,P. ROBINSON,players/mirai-euskotren/p-robinson.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,S. WASHINGTON,players/mirai-euskotren/s-washington.jpg,False
+player,LF Endesa,MIRAI EUSKOTREN,V. REMENÁROVÁ,players/mirai-euskotren/v-remenarova.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,B. DE SANTIAGO OTERO,players/movistar-estudiantes/b-de.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,C. OSMA CRUZ,players/movistar-estudiantes/c-osma.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,E. GARCIA SCHRAMMEK,players/movistar-estudiantes/e-garcia.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,G. BERGER,players/movistar-estudiantes/g-berger.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,G. SANCHEZ IZNAJAR,players/movistar-estudiantes/g-sanchez.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,I. ETXARRI MUNARRIZ,players/movistar-estudiantes/i-etxarri.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,I. LATORRE ALCANTARA,players/movistar-estudiantes/i-latorre.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,J. FEQUIERE,players/movistar-estudiantes/j-fequiere.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,J. SOLER RAMIÓ,players/movistar-estudiantes/j-soler.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,K. COOPER,players/movistar-estudiantes/k-cooper.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,L. LAMANA LLOBERA,players/movistar-estudiantes/l-lamana.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,M. GARCIA MATEO,players/movistar-estudiantes/m-garcia.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,M. NESTOR,players/movistar-estudiantes/m-nestor.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,P. STRAUTMANE,players/movistar-estudiantes/p-strautmane.jpg,False
+player,LF Endesa,MOVISTAR ESTUDIANTES,R. BUCH ROSELL,players/movistar-estudiantes/r-buch.jpg,False
+player,LF Endesa,SPAR GIRONA,A. BULGAK,players/spar-girona/a-bulgak.jpg,False
+player,LF Endesa,SPAR GIRONA,A. LOPEZ RODRIGUEZ,players/spar-girona/a-lopez.jpg,False
+player,LF Endesa,SPAR GIRONA,A. MERCERON,players/spar-girona/a-merceron.jpg,False
+player,LF Endesa,SPAR GIRONA,C. GUERRERO ALCANTARA,players/spar-girona/c-guerrero.jpg,False
+player,LF Endesa,SPAR GIRONA,F. CISSE,players/spar-girona/f-cisse.jpg,False
+player,LF Endesa,SPAR GIRONA,I. MARTIN CARRION,players/spar-girona/i-martin.jpg,False
+player,LF Endesa,SPAR GIRONA,J. CAMILION CUCCARO,players/spar-girona/j-camilion.jpg,False
+player,LF Endesa,SPAR GIRONA,K. BELL,players/spar-girona/k-bell.jpg,False
+player,LF Endesa,SPAR GIRONA,L. QUEVEDO CAÑIZARES,players/spar-girona/l-quevedo.jpg,False
+player,LF Endesa,SPAR GIRONA,M. BOTA GARCIA,players/spar-girona/m-bota.jpg,False
+player,LF Endesa,SPAR GIRONA,M. CONNER,players/spar-girona/m-conner.jpg,False
+player,LF Endesa,SPAR GIRONA,M. GARCIA MATEO,players/spar-girona/m-garcia.jpg,False
+player,LF Endesa,SPAR GIRONA,M. LEKOVIC,players/spar-girona/m-lekovic.jpg,False
+player,LF Endesa,SPAR GIRONA,Q. CASAS CARRERAS,players/spar-girona/q-casas.jpg,False
+player,LF Endesa,SPAR GIRONA,T. SENYUREK ARSLAN,players/spar-girona/t-senyurek.jpg,False
+player,LF Endesa,SPAR GIRONA,U. ONYIAH,players/spar-girona/u-onyiah.jpg,False
+player,LF Endesa,VALENCIA B.C.,A. ALONSO LLANA,players/valencia-basket/a-alonso.jpg,False
+player,LF Endesa,VALENCIA B.C.,A. FLOREZ GETINO,players/valencia-basket/a-florez.jpg,False
+player,LF Endesa,VALENCIA B.C.,A. JENKINS,players/valencia-basket/a-jenkins.jpg,False
+player,LF Endesa,VALENCIA B.C.,A. PETERSON,players/valencia-basket/a-peterson.jpg,False
+player,LF Endesa,VALENCIA B.C.,C. BIBBY,players/valencia-basket/c-bibby.jpg,False
+player,LF Endesa,VALENCIA B.C.,E. BALOGUN,players/valencia-basket/e-balogun.jpg,False
+player,LF Endesa,VALENCIA B.C.,E. BUENAVIDA ESTEVEZ,players/valencia-basket/e-buenavida.jpg,False
+player,LF Endesa,VALENCIA B.C.,H. PUEYO MELCHOR,players/valencia-basket/h-pueyo.jpg,False
+player,LF Endesa,VALENCIA B.C.,I. BRONCANO AVELLANEDA,players/valencia-basket/i-broncano.jpg,False
+player,LF Endesa,VALENCIA B.C.,I. HERNANDEZ LOPEZ,players/valencia-basket/i-hernandez.jpg,False
+player,LF Endesa,VALENCIA B.C.,K. BORKOWSKA,players/valencia-basket/k-borkowska.jpg,False
+player,LF Endesa,VALENCIA B.C.,K. CHERY,players/valencia-basket/k-chery.jpg,False
+player,LF Endesa,VALENCIA B.C.,L. ROMERO GONZALEZ,players/valencia-basket/l-romero.jpg,False
+player,LF Endesa,VALENCIA B.C.,M. BLEDA ORTEGA,players/valencia-basket/m-bleda.jpg,False
+player,LF Endesa,VALENCIA B.C.,M. PEREZ ARAUJO,players/valencia-basket/m-perez.jpg,False
+player,LF Endesa,VALENCIA B.C.,M. SUAREZ RODRIGUEZ,players/valencia-basket/m-suarez.jpg,False
+player,LF Endesa,VALENCIA B.C.,P. REYNAL PONS,players/valencia-basket/p-reynal.jpg,False
+player,LF Endesa,VALENCIA B.C.,R. CARRERA QUINTANA,players/valencia-basket/r-carrera.jpg,False
+player,LF Endesa,VALENCIA B.C.,V. TAKACS-KISS,players/valencia-basket/v-takacs-kiss.jpg,False
+team,EuroLeague Women,ATHINAIKOS QUALCO,,teams/athinaikos-qualco.png,False
+team,EuroLeague Women,AZS UMCS LUBLIN,,teams/azs-umcs-lublin.png,False
+team,EuroLeague Women,BASKET LANDES,,teams/basket-landes.png,False
+team,EuroLeague Women,BERETTA FAMILA SCHIO,,teams/beretta-famila-schio.png,False
+team,EuroLeague Women,CS RAPID BUCURESTI,,teams/cs-rapid-bucuresti.png,False
+team,EuroLeague Women,DVTK HUNTHERM,,teams/dvtk-huntherm.png,False
+team,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,,teams/emlak-konut-spor-kulubu.png,False
+team,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,,teams/enea-azs-politechnika-poznan.png,False
+team,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,,teams/fenerbahce-spor-kulubu.png,False
+team,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,,teams/flammes-carolo-basket-ardennes.png,False
+team,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,,teams/galatasaray-spor-kulubu.png,False
+team,EuroLeague Women,KANGOEROES BASKET MECHELEN,,teams/kangoeroes-basket-mechelen.png,False
+team,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,,teams/kibirkstis-toks-vilnius.png,False
+team,EuroLeague Women,KKZ CRVENA ZVEZDA,,teams/kkz-crvena-zvezda.png,False
+team,EuroLeague Women,KP BRNO,,teams/kp-brno.png,False
+team,EuroLeague Women,PANATHINAIKOS A.C.,,teams/panathinaikos-a-c.png,False
+team,EuroLeague Women,SOPRON BASKET,,teams/sopron-basket.png,False
+team,EuroLeague Women,TANGO BOURGES BASKET,,teams/tango-bourges-basket.png,False
+team,EuroLeague Women,UMANA REYER VENICE,,teams/umana-reyer-venice.png,False
+team,EuroLeague Women,ZABINY BRNO,,teams/zabiny-brno.png,False
+team,EuroLeague Women,ZVVZ USK PRAHA,,teams/zvvz-usk-praha.png,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,A. PRINCE,players/athinaikos-qualco/a-prince.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,A. TADIC,players/athinaikos-qualco/a-tadic.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,B. HRISTOVA,players/athinaikos-qualco/b-hristova.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,I. RACA,players/athinaikos-qualco/i-raca.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,J. VANLOO,players/athinaikos-qualco/j-vanloo.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,K. ANIGWE,players/athinaikos-qualco/k-anigwe.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,K. NACICKAITE VAN DER HORST,players/athinaikos-qualco/k-nacickaite.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,M. FASOULA,players/athinaikos-qualco/m-fasoula.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,P. PAVLOPOULOU,players/athinaikos-qualco/p-pavlopoulou.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,R. PARKS,players/athinaikos-qualco/r-parks.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,V. LOUKA,players/athinaikos-qualco/v-louka.jpg,False
+player,EuroLeague Women,ATHINAIKOS QUALCO,V. MACAULAY,players/athinaikos-qualco/v-macaulay.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,A. REMBISZEWSKA,players/azs-umcs-lublin/a-rembiszewska.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,A. STEPIEN,players/azs-umcs-lublin/a-stepien.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,A. WOJTALA,players/azs-umcs-lublin/a-wojtala.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,C. REESE,players/azs-umcs-lublin/c-reese.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,D. HANCZARUK,players/azs-umcs-lublin/d-hanczaruk.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,K. IGNERSKA,players/azs-umcs-lublin/k-ignerska.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,K. TREFFERS,players/azs-umcs-lublin/k-treffers.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,L. WEBER,players/azs-umcs-lublin/l-weber.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,M. TADIC,players/azs-umcs-lublin/m-tadic.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,N. POGORZELSKA,players/azs-umcs-lublin/n-pogorzelska.jpg,False
+player,EuroLeague Women,AZS UMCS LUBLIN,S. SELLERS,players/azs-umcs-lublin/s-sellers.jpg,False
+player,EuroLeague Women,BASKET LANDES,A. GULBE,players/basket-landes/a-gulbe.jpg,False
+player,EuroLeague Women,BASKET LANDES,B. MASSEY,players/basket-landes/b-massey.jpg,False
+player,EuroLeague Women,BASKET LANDES,C. DROGUET,players/basket-landes/c-droguet.jpg,False
+player,EuroLeague Women,BASKET LANDES,E. PEYTOUR,players/basket-landes/e-peytour.jpg,False
+player,EuroLeague Women,BASKET LANDES,M. DARAMY,players/basket-landes/m-daramy.jpg,False
+player,EuroLeague Women,BASKET LANDES,M. MUSA,players/basket-landes/m-musa.jpg,False
+player,EuroLeague Women,BASKET LANDES,M. PARDON,players/basket-landes/m-pardon.jpg,False
+player,EuroLeague Women,BASKET LANDES,S. ELENGA,players/basket-landes/s-elenga.jpg,False
+player,EuroLeague Women,BASKET LANDES,S. MACQUET,players/basket-landes/s-macquet.jpg,False
+player,EuroLeague Women,BASKET LANDES,T. SAN ANTONIO,players/basket-landes/t-san.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,A. EGWOH,players/beretta-famila-schio/a-egwoh.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,B. ATTURA,players/beretta-famila-schio/b-attura.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,C. VERONA,players/beretta-famila-schio/c-verona.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,C. ZANARDI,players/beretta-famila-schio/c-zanardi.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,I. PANZERA,players/beretta-famila-schio/i-panzera.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,J. KEYS,players/beretta-famila-schio/j-keys.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,K. LAKSA,players/beretta-famila-schio/k-laksa.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,K. MESTDAGH,players/beretta-famila-schio/k-mestdagh.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,M. BERTSCH,players/beretta-famila-schio/m-bertsch.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,M. CONDE,players/beretta-famila-schio/m-conde.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,M. COULIBALY,players/beretta-famila-schio/m-coulibaly.jpg,False
+player,EuroLeague Women,BERETTA FAMILA SCHIO,O. ANDRE,players/beretta-famila-schio/o-andre.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,A. DELIC,players/cs-rapid-bucuresti/a-delic.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,A. GODRI-PARAU,players/cs-rapid-bucuresti/a-godri-parau.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,A. MATEI,players/cs-rapid-bucuresti/a-matei.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,B. KOVACEVIC,players/cs-rapid-bucuresti/b-kovacevic.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,B. NAN,players/cs-rapid-bucuresti/b-nan.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,B. STAN,players/cs-rapid-bucuresti/b-stan.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,B. VOICA,players/cs-rapid-bucuresti/b-voica.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,C. CUIC,players/cs-rapid-bucuresti/c-cuic.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,D. TANASE,players/cs-rapid-bucuresti/d-tanase.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,E. RAMETTE,players/cs-rapid-bucuresti/e-ramette.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,E. ZANE,players/cs-rapid-bucuresti/e-zane.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,I. GHIZILA,players/cs-rapid-bucuresti/i-ghizila.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,J. DEAN,players/cs-rapid-bucuresti/j-dean.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,M. LISOWA MBAKA,players/cs-rapid-bucuresti/m-lisowa.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,N. ORBAN,players/cs-rapid-bucuresti/n-orban.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,T. PALENIKOVA,players/cs-rapid-bucuresti/t-palenikova.jpg,False
+player,EuroLeague Women,CS RAPID BUCURESTI,Z. MORRISON,players/cs-rapid-bucuresti/z-morrison.jpg,False
+player,EuroLeague Women,DVTK HUNTHERM,B. SMUDA,players/dvtk-huntherm/b-smuda.jpg,False
+player,EuroLeague Women,DVTK HUNTHERM,D. BALAYERA,players/dvtk-huntherm/d-balayera.jpg,False
+player,EuroLeague Women,DVTK HUNTHERM,F. SZABO,players/dvtk-huntherm/f-szabo.jpg,False
+player,EuroLeague Women,DVTK HUNTHERM,J. BOROS,players/dvtk-huntherm/j-boros.jpg,False
+player,EuroLeague Women,DVTK HUNTHERM,N. AHO,players/dvtk-huntherm/n-aho.jpg,False
+player,EuroLeague Women,DVTK HUNTHERM,N. ENABOSI,players/dvtk-huntherm/n-enabosi.jpg,False
+player,EuroLeague Women,DVTK HUNTHERM,T. AHO,players/dvtk-huntherm/t-aho.jpg,False
+player,EuroLeague Women,DVTK HUNTHERM,V. KANYASI,players/dvtk-huntherm/v-kanyasi.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,A. BULGAK,players/emlak-konut-spor-kulubu/a-bulgak.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,A. ULKER,players/emlak-konut-spor-kulubu/a-ulker.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,B. SERTOGLU,players/emlak-konut-spor-kulubu/b-sertoglu.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,C. AKPINAR,players/emlak-konut-spor-kulubu/c-akpinar.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,E. BALKAN,players/emlak-konut-spor-kulubu/e-balkan.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,E. PENNA,players/emlak-konut-spor-kulubu/e-penna.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,L. ALLEN,players/emlak-konut-spor-kulubu/l-allen.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,M. UZUNOGLU,players/emlak-konut-spor-kulubu/m-uzunoglu.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,N. CALISKAN,players/emlak-konut-spor-kulubu/n-caliskan.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,N. ULUFER,players/emlak-konut-spor-kulubu/n-ulufer.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,P. KUNAIYI,players/emlak-konut-spor-kulubu/p-kunaiyi.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,R. LELIK,players/emlak-konut-spor-kulubu/r-lelik.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,S. MAVUNGA,players/emlak-konut-spor-kulubu/s-mavunga.jpg,False
+player,EuroLeague Women,EMLAK KONUT SPOR KULÜBÜ,Z. CELIK,players/emlak-konut-spor-kulubu/z-celik.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,A. PSZCZOLARSKA,players/enea-azs-politechnika-poznan/a-pszczolarska.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,D. PUZIO,players/enea-azs-politechnika-poznan/d-puzio.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,F. FITZGERALD,players/enea-azs-politechnika-poznan/f-fitzgerald.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,G. DAVIS,players/enea-azs-politechnika-poznan/g-davis.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,I. WOZNA,players/enea-azs-politechnika-poznan/i-wozna.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,J. POPOVIC,players/enea-azs-politechnika-poznan/j-popovic.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,L. MISKINIENE,players/enea-azs-politechnika-poznan/l-miskiniene.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,M. GLOWCZAK,players/enea-azs-politechnika-poznan/m-glowczak.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,M. PIASECKA,players/enea-azs-politechnika-poznan/m-piasecka.jpg,False
+player,EuroLeague Women,ENEA AZS POLITECHNIKA POZNAN,M. TROSZKA,players/enea-azs-politechnika-poznan/m-troszka.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,A. ONAR,players/fenerbahce-spor-kulubu/a-onar.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,E. MEESSEMAN,players/fenerbahce-spor-kulubu/e-meesseman.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,J. ALLEMAND,players/fenerbahce-spor-kulubu/j-allemand.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,L. BETTS,players/fenerbahce-spor-kulubu/l-betts.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,L. GEISELSODER,players/fenerbahce-spor-kulubu/l-geiselsoder.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,L. JUSKAITE,players/fenerbahce-spor-kulubu/l-juskaite.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,L. LACAN,players/fenerbahce-spor-kulubu/l-lacan.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,M. KURTULMUS,players/fenerbahce-spor-kulubu/m-kurtulmus.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,N. ANGLOMA,players/fenerbahce-spor-kulubu/n-angloma.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,O. CAKIR TURGUT,players/fenerbahce-spor-kulubu/o-cakir.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,S. BAS,players/fenerbahce-spor-kulubu/s-bas.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,T. POUYE,players/fenerbahce-spor-kulubu/t-pouye.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,T. VURAL,players/fenerbahce-spor-kulubu/t-vural.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,Y. ANDERSON,players/fenerbahce-spor-kulubu/y-anderson.jpg,False
+player,EuroLeague Women,FENERBAHÇE SPOR KULÜBÜ,Z. GUL,players/fenerbahce-spor-kulubu/z-gul.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,C. FRANCHELIN,players/flammes-carolo-basket-ardennes/c-franchelin.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,I. STRUNC,players/flammes-carolo-basket-ardennes/i-strunc.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,J. POSPISILOVA,players/flammes-carolo-basket-ardennes/j-pospisilova.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,K. LOVE,players/flammes-carolo-basket-ardennes/k-love.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,L. BANASZAK,players/flammes-carolo-basket-ardennes/l-banaszak.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,M. HIRSCH,players/flammes-carolo-basket-ardennes/m-hirsch.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,N. BROCHANT,players/flammes-carolo-basket-ardennes/n-brochant.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,T. CLARKE,players/flammes-carolo-basket-ardennes/t-clarke.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,T. MAGASSA,players/flammes-carolo-basket-ardennes/t-magassa.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,V. GOMIS,players/flammes-carolo-basket-ardennes/v-gomis.jpg,False
+player,EuroLeague Women,FLAMMES CAROLO BASKET ARDENNES,W. RHENNAM-VAINQUEUR,players/flammes-carolo-basket-ardennes/w-rhennam-vainqueur.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,A. KUIER,players/galatasaray-spor-kulubu/a-kuier.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,D. ERDOGAN,players/galatasaray-spor-kulubu/d-erdogan.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,D. JUHASZ,players/galatasaray-spor-kulubu/d-juhasz.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,E. BAYRAM,players/galatasaray-spor-kulubu/e-bayram.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,E. HOF,players/galatasaray-spor-kulubu/e-hof.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,G. FITIK,players/galatasaray-spor-kulubu/g-fitik.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,H. WINTERBURN,players/galatasaray-spor-kulubu/h-winterburn.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,J. SALAUN,players/galatasaray-spor-kulubu/j-salaun.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,K. SMALLS,players/galatasaray-spor-kulubu/k-smalls.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,M. FAUTHOUX,players/galatasaray-spor-kulubu/m-fauthoux.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,N. HOWARD,players/galatasaray-spor-kulubu/n-howard.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,O. NELSON-ODODA,players/galatasaray-spor-kulubu/o-nelson-ododa.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,S. AKALAN,players/galatasaray-spor-kulubu/s-akalan.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,S. UZUN,players/galatasaray-spor-kulubu/s-uzun.jpg,False
+player,EuroLeague Women,GALATASARAY SPOR KULÜBÜ,S. YILMAZ,players/galatasaray-spor-kulubu/s-yilmaz.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,A. KIBEDI,players/kangoeroes-basket-mechelen/a-kibedi.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,B. DEVARREWAERE,players/kangoeroes-basket-mechelen/b-devarrewaere.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,G. SULLIVAN,players/kangoeroes-basket-mechelen/g-sullivan.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,H. BAH,players/kangoeroes-basket-mechelen/h-bah.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,H. BEN ABDELKADER,players/kangoeroes-basket-mechelen/h-ben.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,H. NAUWELAERS,players/kangoeroes-basket-mechelen/h-nauwelaers.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,L. NORBERG,players/kangoeroes-basket-mechelen/l-norberg.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,L. RESIMONT,players/kangoeroes-basket-mechelen/l-resimont.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,M. HUIJBENS,players/kangoeroes-basket-mechelen/m-huijbens.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,M. PARHAM,players/kangoeroes-basket-mechelen/m-parham.jpg,False
+player,EuroLeague Women,KANGOEROES BASKET MECHELEN,S. KABONGO,players/kangoeroes-basket-mechelen/s-kabongo.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,A. MAKURAT,players/kibirkstis-toks-vilnius/a-makurat.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,B. PRISMONTAITE,players/kibirkstis-toks-vilnius/b-prismontaite.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,B. SINICKAITE,players/kibirkstis-toks-vilnius/b-sinickaite.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,D. PALIULYTE,players/kibirkstis-toks-vilnius/d-paliulyte.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,D. USE,players/kibirkstis-toks-vilnius/d-use.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,E. SVENTORAITE,players/kibirkstis-toks-vilnius/e-sventoraite.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,G. GALVANAUSKAITE,players/kibirkstis-toks-vilnius/g-galvanauskaite.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,G. LABUCKIENE,players/kibirkstis-toks-vilnius/g-labuckiene.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,G. MESKONYTE,players/kibirkstis-toks-vilnius/g-meskonyte.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,J. MIKNAITE,players/kibirkstis-toks-vilnius/j-miknaite.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,N. BECKER,players/kibirkstis-toks-vilnius/n-becker.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,N. WOOLFOLK,players/kibirkstis-toks-vilnius/n-woolfolk.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,U. GUREVICIUTE,players/kibirkstis-toks-vilnius/u-gureviciute.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,U. VISCINYTE,players/kibirkstis-toks-vilnius/u-viscinyte.jpg,False
+player,EuroLeague Women,KIBIRKSTIS-TOKS VILNIUS,Z. WADOUX,players/kibirkstis-toks-vilnius/z-wadoux.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,A. COLLIER,players/kkz-crvena-zvezda/a-collier.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,A. DUGALIC,players/kkz-crvena-zvezda/a-dugalic.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,A. MUTAVDZIC,players/kkz-crvena-zvezda/a-mutavdzic.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,A. SPANOU,players/kkz-crvena-zvezda/a-spanou.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,D. DAHAN SUJIC,players/kkz-crvena-zvezda/d-dahan.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,D. HENDERSON,players/kkz-crvena-zvezda/d-henderson.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,I. KATANIC,players/kkz-crvena-zvezda/i-katanic.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,K. RADJENOVIC,players/kkz-crvena-zvezda/k-radjenovic.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,L. SCHERF,players/kkz-crvena-zvezda/l-scherf.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,N. NAUMCEV,players/kkz-crvena-zvezda/n-naumcev.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,R. LEVI,players/kkz-crvena-zvezda/r-levi.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,S. DA SILVA,players/kkz-crvena-zvezda/s-da.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,S. WILKINSON,players/kkz-crvena-zvezda/s-wilkinson.jpg,False
+player,EuroLeague Women,KKZ CRVENA ZVEZDA,T. TURUDIC,players/kkz-crvena-zvezda/t-turudic.jpg,False
+player,EuroLeague Women,KP BRNO,C. O'KEEFE,players/kp-brno/c-o-keefe.jpg,False
+player,EuroLeague Women,KP BRNO,J. HIBALOVA,players/kp-brno/j-hibalova.jpg,False
+player,EuroLeague Women,KP BRNO,M. PETRENAITE,players/kp-brno/m-petrenaite.jpg,False
+player,EuroLeague Women,KP BRNO,M. VONDRACKOVA,players/kp-brno/m-vondrackova.jpg,False
+player,EuroLeague Women,KP BRNO,M. ZILOVA,players/kp-brno/m-zilova.jpg,False
+player,EuroLeague Women,KP BRNO,N. LUKACKOVA,players/kp-brno/n-lukackova.jpg,False
+player,EuroLeague Women,KP BRNO,S. PUCKETT,players/kp-brno/s-puckett.jpg,False
+player,EuroLeague Women,KP BRNO,S. ROKKANEN,players/kp-brno/s-rokkanen.jpg,False
+player,EuroLeague Women,KP BRNO,T. TRAVNICKOVA,players/kp-brno/t-travnickova.jpg,False
+player,EuroLeague Women,KP BRNO,V. KRAUSOVA,players/kp-brno/v-krausova.jpg,False
+player,EuroLeague Women,KP BRNO,V. VESELA,players/kp-brno/v-vesela.jpg,False
+player,EuroLeague Women,PANATHINAIKOS A.C.,A. CARTER,players/panathinaikos-a-c/a-carter.jpg,False
+player,EuroLeague Women,PANATHINAIKOS A.C.,A. STAMOLAMPROU,players/panathinaikos-a-c/a-stamolamprou.jpg,False
+player,EuroLeague Women,PANATHINAIKOS A.C.,F. FORMANN,players/panathinaikos-a-c/f-formann.jpg,False
+player,EuroLeague Women,PANATHINAIKOS A.C.,I. CHATZILEONTI,players/panathinaikos-a-c/i-chatzileonti.jpg,False
+player,EuroLeague Women,PANATHINAIKOS A.C.,I. KRIMILI,players/panathinaikos-a-c/i-krimili.jpg,False
+player,EuroLeague Women,PANATHINAIKOS A.C.,K. CAVE,players/panathinaikos-a-c/k-cave.jpg,False
+player,EuroLeague Women,PANATHINAIKOS A.C.,S. BEJEDI,players/panathinaikos-a-c/s-bejedi.jpg,False
+player,EuroLeague Women,PANATHINAIKOS A.C.,S. PRINCE,players/panathinaikos-a-c/s-prince.jpg,False
+player,EuroLeague Women,SOPRON BASKET,B. ANGYAL,players/sopron-basket/b-angyal.jpg,False
+player,EuroLeague Women,SOPRON BASKET,F. TOTH,players/sopron-basket/f-toth.jpg,False
+player,EuroLeague Women,SOPRON BASKET,K. TODD-WILLIAMS,players/sopron-basket/k-todd-williams.jpg,False
+player,EuroLeague Women,SOPRON BASKET,M. JANKOVIC,players/sopron-basket/m-jankovic.jpg,False
+player,EuroLeague Women,SOPRON BASKET,N. EZEIGBO,players/sopron-basket/n-ezeigbo.jpg,False
+player,EuroLeague Women,SOPRON BASKET,S. LACZKO,players/sopron-basket/s-laczko.jpg,False
+player,EuroLeague Women,SOPRON BASKET,S. SINKA-PALINKAS,players/sopron-basket/s-sinka-palinkas.jpg,False
+player,EuroLeague Women,SOPRON BASKET,Z. FRISKOVEC,players/sopron-basket/z-friskovec.jpg,False
+player,EuroLeague Women,SOPRON BASKET,Z. SITKU,players/sopron-basket/z-sitku.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,A. DUCHET,players/tango-bourges-basket/a-duchet.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,C. DJALDI-TABDI,players/tango-bourges-basket/c-djaldi-tabdi.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,E. NAIGRE,players/tango-bourges-basket/e-naigre.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,I. PITARCH-GRANEL,players/tango-bourges-basket/i-pitarch-granel.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,J. DE PINA,players/tango-bourges-basket/j-de.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,L. MENDEZ,players/tango-bourges-basket/l-mendez.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,M. DJALDI-TABDI,players/tango-bourges-basket/m-djaldi-tabdi.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,M. FOPPOSSI,players/tango-bourges-basket/m-foppossi.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,M. POILVE,players/tango-bourges-basket/m-poilve.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,R. BAMBA,players/tango-bourges-basket/r-bamba.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,S. THOMAS,players/tango-bourges-basket/s-thomas.jpg,False
+player,EuroLeague Women,TANGO BOURGES BASKET,S. WALLACE,players/tango-bourges-basket/s-wallace.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,A. CHERY,players/umana-reyer-venice/a-chery.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,A. CVITKOVIC,players/umana-reyer-venice/a-cvitkovic.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,A. USTBY,players/umana-reyer-venice/a-ustby.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,F. PAN,players/umana-reyer-venice/f-pan.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,F. PASA,players/umana-reyer-venice/f-pasa.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,G. SMORTO,players/umana-reyer-venice/g-smorto.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,I. DOJKIC,players/umana-reyer-venice/i-dojkic.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,L. CUBAJ,players/umana-reyer-venice/l-cubaj.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,M. SANTUCCI,players/umana-reyer-venice/m-santucci.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,M. VILLA,players/umana-reyer-venice/m-villa.jpg,False
+player,EuroLeague Women,UMANA REYER VENICE,M. WHITTLE,players/umana-reyer-venice/m-whittle.jpg,False
+player,EuroLeague Women,VALENCIA BASKET CLUB,M. ARAUJO,players/valencia-basket/m-araujo.jpg,False
+player,EuroLeague Women,ZABINY BRNO,E. JOKLOVA,players/zabiny-brno/e-joklova.jpg,False
+player,EuroLeague Women,ZABINY BRNO,K. ZEITHAMMEROVA,players/zabiny-brno/k-zeithammerova.jpg,False
+player,EuroLeague Women,ZABINY BRNO,L. GIOMI,players/zabiny-brno/l-giomi.jpg,False
+player,EuroLeague Women,ZABINY BRNO,M. FUCIKOVA,players/zabiny-brno/m-fucikova.jpg,False
+player,EuroLeague Women,ZABINY BRNO,N. STOUPALOVA,players/zabiny-brno/n-stoupalova.jpg,False
+player,EuroLeague Women,ZABINY BRNO,P. GINZO,players/zabiny-brno/p-ginzo.jpg,False
+player,EuroLeague Women,ZABINY BRNO,P. ZAPLATOVA,players/zabiny-brno/p-zaplatova.jpg,False
+player,EuroLeague Women,ZABINY BRNO,R. RYAN,players/zabiny-brno/r-ryan.jpg,False
+player,EuroLeague Women,ZABINY BRNO,S. COLLEY,players/zabiny-brno/s-colley.jpg,False
+player,EuroLeague Women,ZABINY BRNO,S. SKLENAROVA,players/zabiny-brno/s-sklenarova.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,A. GUEYE,players/zvvz-usk-praha/a-gueye.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,B. FRASER,players/zvvz-usk-praha/b-fraser.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,C. PROSPER,players/zvvz-usk-praha/c-prosper.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,E. JAVANSKA,players/zvvz-usk-praha/e-javanska.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,F. BUHNER,players/zvvz-usk-praha/f-buhner.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,G. ANDELOVA,players/zvvz-usk-praha/g-andelova.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,K. KALNA,players/zvvz-usk-praha/k-kalna.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,M. CAZORLA,players/zvvz-usk-praha/m-cazorla.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,M. TOURE,players/zvvz-usk-praha/m-toure.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,N. KOUCKA,players/zvvz-usk-praha/n-koucka.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,P. ASTIER,players/zvvz-usk-praha/p-astier.jpg,False
+player,EuroLeague Women,ZVVZ USK PRAHA,P. MALIKOVA,players/zvvz-usk-praha/p-malikova.jpg,False

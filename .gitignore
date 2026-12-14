@@ -14,3 +14,10 @@ __pycache__/
 # macOS / editores
 .DS_Store
 .vscode/
+
+# Imagens (fotos das jogadoras, emblemas, logótipos) ficam só no PC; a lista e o README sobem
+assets/**/*.png
+assets/**/*.jpg
+assets/**/*.jpeg
+assets/**/*.webp
+assets/**/*.svg
