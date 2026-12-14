@@ -77,3 +77,51 @@ def lineup_ratings(poss: pd.DataFrame, team: str, players: pd.DataFrame, min_pos
     short = {k: v.split(". ", 1)[-1].title() for k, v in name.items()}
     lu["Lineup"] = [" · ".join(sorted(short.get(p, p) for p in str(k).split("-"))) for k in lu.index]
     return lu.reset_index(drop=True)[["Lineup", "poss", "off_poss", "def_poss", "ORtg", "DRtg", "Net"]]
+
+
+# ---------------------------------------------------------------- game phases
+# FMP phases (5): offensive / defensive transition, organized attack / defense, set pieces
+PHASE5_ORDER = {"off": ["Offensive transition", "Organized attack", "Set pieces"],
+                "def": ["Defensive transition", "Organized defense", "Set pieces"]}
+PHASE_DETAIL_ORDER = ["Transition", "Early offense", "Half court", "Set piece - ATO", "Set piece - inbound"]
+
+
+def _phase_agg(p: pd.DataFrame, col: str, order: list) -> pd.DataFrame:
+    g = p[p[col].isin(order)].groupby(col).agg(
+        poss=("pts", "size"), pts=("pts", "sum"), fga=("fga", "sum"), fgm=("fgm", "sum"),
+        fg3m=("fg3m", "sum"), tov=("tov", "sum")).reindex(order).fillna(0)
+    g["share"] = g["poss"] / g["poss"].sum()
+    g["PPP"] = g["pts"] / g["poss"].where(g["poss"] > 0)
+    g["eFG%"] = (g["fgm"] + .5 * g["fg3m"]) / g["fga"].where(g["fga"] > 0)
+    g["TOV%"] = g["tov"] / g["poss"].where(g["poss"] > 0)
+    g.index.name = "phase"
+    return g[["poss", "share", "PPP", "eFG%", "TOV%"]]
+
+
+def phase_table(team_poss: pd.DataFrame, league_poss: pd.DataFrame, team: str, side: str = "off",
+                detail: bool = False) -> pd.DataFrame:
+    """Possessions, share, PPP, eFG% and TOV% by game phase for one team, next to the league.
+
+    side="off": the team's offense; side="def": what the team allows on defense.
+    detail=False: the 5 FMP phases (3 per side); detail=True: sub-phases (early offense, ATO, inbounds...).
+    team_poss can be a subset of games (e.g. last 5); league_poss should be the whole league.
+    """
+    who = "off_team" if side == "off" else "def_team"
+    col, order = ("phase", PHASE_DETAIL_ORDER) if detail else (f"phase5_{side}", PHASE5_ORDER[side])
+    t = _phase_agg(team_poss[team_poss[who] == team], col, order).add_prefix("team_")
+    lg = _phase_agg(league_poss, col, order).add_prefix("league_")
+    out = t.join(lg)
+    out["PPP_diff"] = out["team_PPP"] - out["league_PPP"]
+    return out.reset_index()
+
+
+def context_points(poss: pd.DataFrame) -> pd.DataFrame:
+    """Per team and game: points off turnovers, transition (fast-break) points and second-chance points,
+    scored and allowed, averaged per game."""
+    p = poss.assign(
+        pts_off_to=poss["pts"].where(poss["start_type"].isin(["after_steal", "after_dead_to"]), 0),
+        transition_pts=poss["pts"].where(poss["phase"] == "Transition", 0))
+    cols = ["pts_off_to", "transition_pts", "second_chance_pts"]
+    off = p.groupby(["game_id", "off_team"])[cols].sum().groupby("off_team").mean()
+    dfn = p.groupby(["game_id", "def_team"])[cols].sum().groupby("def_team").mean().add_prefix("opp_")
+    return off.join(dfn)

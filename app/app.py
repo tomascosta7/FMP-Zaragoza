@@ -13,7 +13,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from court import HALF, WIDTH, plotly_court_shapes  # noqa: E402
-from metrics import league_profile, lineup_ratings, season_table  # noqa: E402
+from metrics import context_points, league_profile, lineup_ratings, phase_table, season_table  # noqa: E402
 from shots import ZONES, add_court_coords, zone_table  # noqa: E402
 
 DATA = ROOT / "data" / "processed" / "feb"
@@ -75,7 +75,8 @@ c[3].metric(f"Net rating · #{rank('Net')}", f"{r.Net:+.1f}")
 c[4].metric(f"Pace · #{rank('Pace')}", f"{r.Pace:.1f}")
 st.caption("#n = rank among the 16 LF Endesa teams")
 
-tab_profile, tab_shots, tab_lineups, tab_games = st.tabs(["Profile", "Shooting", "Lineups", "Game log"])
+tab_profile, tab_phases, tab_shots, tab_lineups, tab_games = st.tabs(
+    ["Profile", "Game phases", "Shooting", "Lineups", "Game log"])
 
 # ---------------------------------------------------------------- profile
 with tab_profile:
@@ -147,6 +148,73 @@ with tab_shots:
                            margin=dict(l=10, r=10, t=80, b=10), legend=dict(orientation="h", y=1.02, x=0, yanchor="bottom"),
                            yaxis=dict(autorange="reversed"), xaxis=dict(gridcolor="#E5E7EB", title="Points per shot"))
         st.plotly_chart(bars, width="stretch")
+
+# ---------------------------------------------------------------- game phases
+with tab_phases:
+    cs = st.columns([2, 2, 3])
+    side_label = cs[0].radio("Side", ["Offense", "Defense (allowed)"], horizontal=True, key="phase_side")
+    side = "off" if side_label == "Offense" else "def"
+    detail = cs[1].toggle("Show sub-phases", key="phase_detail",
+                          help="Organized attack split into early offense / half court; set pieces into ATO / inbound")
+    team_poss = poss[poss["game_id"].isin(sel_games)]
+    # team columns: selected games only; league columns: every LF Endesa game
+    pt = phase_table(team_poss, poss, team, side, detail)
+
+    c1, c2 = st.columns(2)
+    fig = go.Figure()
+    fig.add_trace(go.Bar(name=team.title(), x=pt["phase"], y=pt["team_PPP"], marker_color=C_TEAM,
+                         text=pt["team_PPP"].map("{:.2f}".format), textposition="outside",
+                         customdata=pt[["team_poss"]],
+                         hovertemplate="%{x}<br>PPP %{y:.2f}<br>%{customdata[0]} possessions<extra></extra>"))
+    fig.add_trace(go.Bar(name="League", x=pt["phase"], y=pt["league_PPP"], marker_color=C_LEAGUE,
+                         text=pt["league_PPP"].map("{:.2f}".format), textposition="outside",
+                         hovertemplate="%{x}<br>League PPP %{y:.2f}<extra></extra>"))
+    fig.update_layout(title="Points per possession" + (" allowed" if side == "def" else ""), barmode="group",
+                      height=380, plot_bgcolor="white", margin=dict(l=10, r=10, t=40, b=10),
+                      legend=dict(orientation="h", y=-0.15), yaxis=dict(gridcolor="#E5E7EB", rangemode="tozero"))
+    c1.plotly_chart(fig, width="stretch")
+
+    fig = go.Figure()
+    fig.add_trace(go.Bar(name=team.title(), x=pt["phase"], y=100 * pt["team_share"], marker_color=C_TEAM,
+                         text=(100 * pt["team_share"]).map("{:.0f}%".format), textposition="outside"))
+    fig.add_trace(go.Bar(name="League", x=pt["phase"], y=100 * pt["league_share"], marker_color=C_LEAGUE,
+                         text=(100 * pt["league_share"]).map("{:.0f}%".format), textposition="outside"))
+    fig.update_layout(title="Share of possessions", barmode="group", height=380, plot_bgcolor="white",
+                      margin=dict(l=10, r=10, t=40, b=10), legend=dict(orientation="h", y=-0.15),
+                      yaxis=dict(gridcolor="#E5E7EB", ticksuffix="%", rangemode="tozero"))
+    c2.plotly_chart(fig, width="stretch")
+
+    show = pt[["phase", "team_poss", "team_share", "team_PPP", "league_PPP", "PPP_diff", "team_eFG%", "team_TOV%"]].copy()
+    for c_ in ["team_share", "team_eFG%", "team_TOV%"]:
+        show[c_] = 100 * show[c_]
+    good = "lower is better" if side == "def" else "higher is better"
+    st.dataframe(show, hide_index=True, width="stretch", column_config={
+        "phase": "Phase", "team_poss": "Poss", "team_share": st.column_config.NumberColumn("Share", format="%.1f%%"),
+        "team_PPP": st.column_config.NumberColumn("PPP", format="%.2f"),
+        "league_PPP": st.column_config.NumberColumn("League PPP", format="%.2f"),
+        "PPP_diff": st.column_config.NumberColumn(f"vs league ({good})", format="%+.2f"),
+        "team_eFG%": st.column_config.NumberColumn("eFG%", format="%.1f%%"),
+        "team_TOV%": st.column_config.NumberColumn("TOV%", format="%.1f%%")})
+    st.caption("Phase inferred from the play-by-play clock (no ball location): time from the start of the "
+               "possession to its first shot, free-throw trip or turnover. Transition ≤ 8 s · Organized "
+               "(early offense 8–14 s, half court > 14 s) · Set pieces = timeout before the first attempt (ATO) "
+               "or first attempt ≤ 8 s after an inbound (dead-ball turnover or non-shooting foul). "
+               "League = all LF Endesa games. Small samples (set pieces) with caution.")
+
+    st.subheader("Points by situation (per game)")
+    cp = context_points(poss)
+    mine = context_points(team_poss)
+    labels = {"pts_off_to": "Points off turnovers", "transition_pts": "Transition points",
+              "second_chance_pts": "Second-chance points"}
+    cols = st.columns(3)
+    for i, (k, lab) in enumerate(labels.items()):
+        key = k if side == "off" else "opp_" + k
+        val = mine.loc[team, key]
+        rk = int(cp[key].rank(ascending=(side == "def"), method="min")[team])
+        cols[i].metric(f"{lab}{' allowed' if side == 'def' else ''} · #{rk}", f"{val:.1f}",
+                       f"{val - cp[key].median():+.1f} vs league median",
+                       delta_color="normal" if side == "off" else "inverse")
+    st.caption("#n = rank among the 16 teams over the whole season; values use the selected games.")
 
 # ---------------------------------------------------------------- lineups
 with tab_lineups:

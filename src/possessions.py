@@ -127,6 +127,8 @@ def enrich(pbp: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------- possession split
 def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.DataFrame, list]:
     on_court = {0: set(), 1: set()}
+    pending_timeout = False  # timeout logged after the previous possession ended
+    pending_inbound = None   # dead-ball foul by the old offense: the new offense restarts with an inbound
     rows, cur, issues = [], None, []
     prev_end_type, prev_end_s = "period_start", 0.0
 
@@ -163,6 +165,22 @@ def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.D
                 prev_end_type, prev_end_s = "period_start", el
             continue
 
+        if a == "timeout":
+            if cur is not None and cur["first_att_s"] is None:
+                cur["after_timeout"] = True   # timeout before the first attempt: the play is a set play
+            else:
+                pending_timeout = True
+            continue
+
+        # non-shooting defensive foul: play restarts with an inbound (FIBA: no free throws)
+        if a == "foul" and pd.notna(t) and re.search(r"Tiros libres: 0\b", str(r["text"])) \
+                and not re.search(r"Ofensiva|T[ée]cnica", str(r["text"])):
+            if cur is not None and int(t) == cur["_o"]:
+                pending_inbound = el                  # the team that had the ball fouls: ball already changed
+            elif cur is not None and cur["first_att_s"] is None:
+                cur["inbound_s"], cur["inbound_type"] = el, "after_foul"
+            continue
+
         if a == "subst" and pd.notna(r["idLicense"]) and pd.notna(t):
             if "Entra" in str(r["text"]):
                 on_court[int(t)].add(r["idLicense"])
@@ -179,7 +197,8 @@ def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.D
 
         if cur is None or o != cur["_o"]:
             if cur is not None:  # ball changed hands without an explicit end event
-                close(_infer_end(cur), el)
+                # it ended at its own last event (a rebound / steal by the new team happens at that moment)
+                close(_infer_end(cur), el if a in ("rebound", "recovery") else cur["_last_el"])
             cur = {
                 "game_id": game_id, "_o": o,
                 "quarter": int(r["quarter"]),
@@ -191,8 +210,13 @@ def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.D
                 "pts": 0, "fga": 0, "fgm": 0, "fg3a": 0, "fg3m": 0, "fta": 0, "ftm": 0,
                 "oreb": 0, "tov": 0, "ast": 0, "tech_pts_off": 0, "tech_pts_def": 0,
                 "second_chance_pts": 0, "_after_oreb": False,
+                "first_att_s": None, "after_timeout": pending_timeout,
+                "inbound_s": pending_inbound, "inbound_type": "after_foul" if pending_inbound is not None else None,
                 "_last": None,
             }
+            pending_timeout, pending_inbound = False, None
+            if cur["start_type"] == "after_dead_to":         # out of bounds / violation: inbound at the start
+                cur["inbound_s"], cur["inbound_type"] = cur["start_s"], "after_dead_ball_turnover"
             if len(on_court[o]) != 5 or len(on_court[1 - o]) != 5:
                 issues.append(f"lineup size {len(on_court[o])}/{len(on_court[1 - o])} at {r['clock_key']}")
 
@@ -214,14 +238,62 @@ def split_possessions(df: pd.DataFrame, game_id: str, teams: dict) -> tuple[pd.D
             cur["tov"] += 1
         elif a == "assist":
             cur["ast"] += 1
+        if cur["first_att_s"] is None and (a in ("shoot", "fthrow", "lose") or r["synthetic_to"]):
+            cur["first_att_s"] = el  # first shot, free-throw trip or turnover of the possession
         cur["_last"] = (a, bool(r["made"]), bool(r["last_ft"]), r["reb_type"])
+        cur["_last_el"] = el
 
     close("game_end", df["elapsed_s"].max())
     poss = pd.DataFrame(rows)
     if not poss.empty:
-        poss = poss.drop(columns=["_o", "_last", "_after_oreb", "_made_fg_clock", "_ft_andone", "_last_shot"], errors="ignore")
+        poss = poss.drop(columns=["_o", "_last", "_after_oreb", "_made_fg_clock", "_ft_andone", "_last_shot", "_last_el"], errors="ignore")
         poss.insert(1, "poss_num", range(1, len(poss) + 1))
+        poss = add_phase(poss)
     return poss, issues
+
+
+# ---------------------------------------------------------------- game phases
+TRANSITION_S, EARLY_S, INBOUND_S = 8, 14, 8
+PHASE5 = {  # detailed phase -> FMP phase (offense view / defense view)
+    "Transition": ("Offensive transition", "Defensive transition"),
+    "Early offense": ("Organized attack", "Organized defense"),
+    "Half court": ("Organized attack", "Organized defense"),
+    "Set piece - ATO": ("Set pieces", "Set pieces"),
+    "Set piece - inbound": ("Set pieces", "Set pieces"),
+    "No attempt": ("No attempt", "No attempt"),
+}
+
+
+def add_phase(poss: pd.DataFrame) -> pd.DataFrame:
+    """FMP game phase of each possession (5 phases: organized attack/defense, offensive/defensive
+    transition, set pieces). The play-by-play has no ball location, so the phase is inferred from time:
+    the time from the start of the possession (or from the restart) to its first attempt
+    (shot, free-throw trip or turnover).
+
+    Set pieces (checked first)
+      - Set piece - ATO     : a timeout before the first attempt
+      - Set piece - inbound : first attempt <= 8 s after a dead-ball restart (inbound after an
+                              out-of-bounds / violation turnover, or after a non-shooting foul)
+    Otherwise, from the start of the possession
+      - Transition    : <= 8 s
+      - Early offense : 8-14 s   (sub-phase of organized attack; 14 s = FIBA shot-clock reset)
+      - Half court    : > 14 s
+      - No attempt    : the period ended before any attempt
+    The offense's phase is the defense's phase too (offensive transition = defensive transition of the
+    other team). Second chances after an offensive rebound stay in the phase of the first attempt.
+    """
+    p = poss.copy()
+    p["time_to_first_att"] = p["first_att_s"] - p["start_s"]
+    p["time_from_inbound"] = p["first_att_s"] - p["inbound_s"]
+    t = p["time_to_first_att"]
+    p["phase"] = np.select(
+        [p["first_att_s"].isna(), p["after_timeout"].astype(bool),
+         p["time_from_inbound"].le(INBOUND_S) & p["time_from_inbound"].ge(0),
+         t <= TRANSITION_S, t <= EARLY_S],
+        ["No attempt", "Set piece - ATO", "Set piece - inbound", "Transition", "Early offense"], "Half court")
+    p["phase5_off"] = p["phase"].map(lambda x: PHASE5[x][0])
+    p["phase5_def"] = p["phase"].map(lambda x: PHASE5[x][1])
+    return p
 
 
 def _infer_end(cur: dict) -> str:
