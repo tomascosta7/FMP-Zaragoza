@@ -9,11 +9,13 @@ PROFILE_METRICS = {
     "Net": ("Net Rating", True, "{:+.1f}"),
     "ORtg": ("Offense · ORtg", True, "{:.1f}"),
     "eFG%": ("Offense · eFG%", True, "{:.1%}"),
+    "TS%": ("Offense · TS%", True, "{:.1%}"),
     "TOV%": ("Offense · TOV%", False, "{:.1%}"),
     "ORB%": ("Offense · ORB%", True, "{:.1%}"),
     "FTr": ("Offense · FT rate", True, "{:.3f}"),
     "DRtg": ("Defense · DRtg", False, "{:.1f}"),
     "Opp eFG%": ("Defense · Opp eFG%", False, "{:.1%}"),
+    "Opp TS%": ("Defense · Opp TS%", False, "{:.1%}"),
     "Opp TOV%": ("Defense · Forced TOV%", True, "{:.1%}"),
     "DRB%": ("Defense · DRB%", True, "{:.1%}"),
     "Opp FTr": ("Defense · Opp FT rate", False, "{:.3f}"),
@@ -24,21 +26,24 @@ PROFILE_METRICS = {
 def season_table(team_games: pd.DataFrame) -> pd.DataFrame:
     """One row per team: record, pace, ratings and Four Factors (offense and defense),
     aggregated over possessions (not averaged per game)."""
-    opp = team_games[["game_id", "team", "fga", "fgm", "fg3m", "ftm", "tov", "oreb", "dreb"]].add_prefix("o_")
+    opp = team_games[["game_id", "team", "fga", "fgm", "fg3m", "fta", "ftm", "tov", "oreb", "dreb"]].add_prefix("o_")
     t = team_games.merge(opp, left_on=["game_id", "opp"], right_on=["o_game_id", "o_team"])
     s = t.groupby("team").agg(
         G=("game_id", "count"), W=("win", "sum"), pace=("pace40", "mean"),
         pts=("pts", "sum"), opp_pts=("opp_pts", "sum"), poss=("poss", "sum"), opp_poss=("opp_poss", "sum"),
-        fga=("fga", "sum"), fgm=("fgm", "sum"), fg3m=("fg3m", "sum"), ftm=("ftm", "sum"),
+        fga=("fga", "sum"), fgm=("fgm", "sum"), fg3m=("fg3m", "sum"), fta=("fta", "sum"), ftm=("ftm", "sum"),
         tov=("tov", "sum"), oreb=("oreb", "sum"), dreb=("dreb", "sum"),
-        o_fga=("o_fga", "sum"), o_fgm=("o_fgm", "sum"), o_fg3m=("o_fg3m", "sum"), o_ftm=("o_ftm", "sum"),
+        o_fga=("o_fga", "sum"), o_fgm=("o_fgm", "sum"), o_fg3m=("o_fg3m", "sum"), o_fta=("o_fta", "sum"), o_ftm=("o_ftm", "sum"),
         o_tov=("o_tov", "sum"), o_oreb=("o_oreb", "sum"), o_dreb=("o_dreb", "sum"))
     out = pd.DataFrame({
         "G": s.G, "W": s.W, "L": s.G - s.W, "Pace": s.pace,
         "ORtg": 100 * s.pts / s.poss, "DRtg": 100 * s.opp_pts / s.opp_poss,
         "eFG%": (s.fgm + .5 * s.fg3m) / s.fga, "TOV%": s.tov / s.poss,
+        # True Shooting %: PTS / (2 * (FGA + 0.44 * FTA)); 0.44 kept (LF Endesa 0.433, CI 0.423-0.443)
+        "TS%": s.pts / (2 * (s.fga + 0.44 * s.fta)),
         "ORB%": s.oreb / (s.oreb + s.o_dreb), "FTr": s.ftm / s.fga,
         "Opp eFG%": (s.o_fgm + .5 * s.o_fg3m) / s.o_fga, "Opp TOV%": s.o_tov / s.opp_poss,
+        "Opp TS%": s.opp_pts / (2 * (s.o_fga + 0.44 * s.o_fta)),
         "DRB%": s.dreb / (s.dreb + s.o_oreb), "Opp FTr": s.o_ftm / s.o_fga,
     })
     out["Net"] = out["ORtg"] - out["DRtg"]
