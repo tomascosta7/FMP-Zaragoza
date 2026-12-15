@@ -50,7 +50,11 @@ def main() -> None:
     games = pd.read_parquet(PROCESSED / "catalog" / "games.parquet")
     g = games[games["game_id"] == a.game_id].iloc[0]
     # The prototype labels teams by jersey shade; in this game Zaragoza (home) wears dark, Girona light.
-    team_of = {"dark": int(g["home_team_id"]), "light": int(g["away_team_id"])}
+    zgz = 1008630
+    opp = int(g["away_team_id"]) if int(g["home_team_id"]) == zgz else int(g["home_team_id"])
+    team_of = {"zaragoza": zgz, "opponent": opp,
+               # legacy colour-based labels of the first prototype (in this game Zaragoza wore dark)
+               "dark": int(g["home_team_id"]), "light": int(g["away_team_id"])}
     t = pd.read_csv(a.run / "tracks.csv")
     offset_ms = a.clip_start_s * 1000
     frame_offset = int(round(a.clip_start_s * a.fps))
@@ -95,7 +99,8 @@ def main() -> None:
                            "all_ten_and_ball_observed": False, "lineup_known": True})
 
     def merge(name: str, new: pd.DataFrame, key: list[str]) -> int:
-        old = pd.read_parquet(gdir / f"{name}.parquet")
+        f = gdir / f"{name}.parquet"
+        old = pd.read_parquet(f) if f.exists() else pd.DataFrame()
         lo, hi = new["video_time_ms"].min(), new["video_time_ms"].max()
         if len(old):
             old = old[(old["video_time_ms"] < lo) | (old["video_time_ms"] > hi)]   # replace this window

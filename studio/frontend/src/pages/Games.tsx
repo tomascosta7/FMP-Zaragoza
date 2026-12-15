@@ -26,7 +26,11 @@ export default function Games() {
           const st = STATUS[g.status] ?? { label: g.status, cls: "" };
           return (
             <Link key={g.game_id} to={`/games/${g.game_id}`} className="card game-card">
-              <div className="meta"><span>{g.competition} · {g.date}</span><span>{g.venue}</span></div>
+              <div className="meta" style={{ alignItems: "center" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <img src={`/api/competitions/${encodeURIComponent(g.competition)}/logo`} alt="" height={22} style={{ borderRadius: 4 }}
+                    onError={(e) => ((e.target as HTMLImageElement).style.display = "none")} />
+                  {g.competition} · {g.date}</span><span>{g.venue}</span></div>
               <div className="matchup">
                 <div className="team"><Crest teamId={g.home_team_id} name={g.home_team} />{teamShort(g.home_team)}</div>
                 <div className="score">

@@ -147,7 +147,10 @@ export default function GameView() {
     <>
       <div className="row">
         <Link to="/" className="sub" style={{ margin: 0 }}>← Games</Link>
-        <span className="sub" style={{ margin: 0 }}>{g.competition} · {g.date} · {g.venue}</span>
+        <span className="sub" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+          <img src={`/api/competitions/${encodeURIComponent(g.competition)}/logo`} alt="" height={26} style={{ borderRadius: 4 }}
+            onError={(e) => ((e.target as HTMLImageElement).style.display = "none")} />
+          {g.competition} · {g.date} · {g.venue}</span>
       </div>
       <div className="game-head">
         <Crest teamId={g.home_team_id} name={g.home_team} size={54} />
@@ -161,7 +164,11 @@ export default function GameView() {
         </div>
         <Crest teamId={g.away_team_id} name={g.away_team} size={54} />
         <div style={{ marginLeft: "auto" }}>
-          <Link className="btn ghost" to={`/label/${id}`}>Label frames</Link>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Link className="btn ghost" to={`/label/${id}`}>Label frames</Link>
+            <Link className="btn ghost" to={`/calibrate/${id}`}>Calibrate court</Link>
+            <Link className="btn" to={`/process/${id}`}>Process tracking</Link>
+          </div>
         </div>
       </div>
 

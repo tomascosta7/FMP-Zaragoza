@@ -26,7 +26,9 @@ import pandas as pd
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import map_path  # noqa: E402
+from common import JOBS, map_path, start_job  # noqa: E402
+from calibration import bp as calibration_bp  # noqa: E402
+from process import bp as process_bp  # noqa: E402
 from labelling import bp as labelling_bp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,7 +41,8 @@ TEAM_ASSETS = ROOT / "assets" / "teams"
 
 app = Flask(__name__, static_folder=None)
 app.register_blueprint(labelling_bp)
-JOBS: dict[str, dict] = {}
+app.register_blueprint(calibration_bp)
+app.register_blueprint(process_bp)
 
 
 def clean(df: pd.DataFrame) -> list[dict]:
@@ -152,6 +155,17 @@ def crest(team_id: int):
     abort(404)
 
 
+@app.get("/api/competitions/<name>/logo")
+def competition_logo(name: str):
+    slug = {"LF ENDESA": "lf-endesa", "EUROLEAGUE WOMEN": "euroleague-women"}.get(name.upper(),
+                                                                                "-".join(name.lower().split()))
+    for ext in ("png", "jpg", "svg", "webp"):
+        f = ROOT / "assets" / "competitions" / f"{slug}.{ext}"
+        if f.exists():
+            return send_file(f)
+    abort(404)
+
+
 # ----------------------------------------------------------------------------- import new games
 @app.get("/api/feb/games")
 def feb_games():
@@ -165,19 +179,6 @@ def feb_games():
     cal = cal.assign(has_feb_data=cal["game_id"].map(lambda g: (FEB / f"{g}_pbp.csv").exists()),
                      in_studio=cal["game_id"].isin(built))
     return jsonify(clean(cal.sort_values("round")))
-
-
-def run_job(job_id: str, steps: list[list[str]]) -> None:
-    job = JOBS[job_id]
-    for i, cmd in enumerate(steps, 1):
-        job.update(step=i, status="running", current=" ".join(Path(c).name if c.endswith(".py") else c for c in cmd[:3]))
-        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
-        job["log"].append({"cmd": " ".join(cmd[1:3]), "returncode": p.returncode,
-                           "stdout": p.stdout[-3000:], "stderr": p.stderr[-3000:]})
-        if p.returncode != 0:
-            job.update(status="failed", finished=time.time())
-            return
-    job.update(status="done", finished=time.time())
 
 
 @app.post("/api/games/import")
@@ -200,11 +201,7 @@ def import_game():
     if video_path:
         steps.append([py, str(SRC / "video_sync.py"), f"FEB_{fid}", "--video", str(map_path(video_path))])
     steps.append([py, str(SRC / "validate_universe.py")])
-    job_id = uuid.uuid4().hex[:8]
-    JOBS[job_id] = {"id": job_id, "game_id": f"FEB_{fid}", "status": "queued", "step": 0, "steps": len(steps),
-                    "started": time.time(), "log": []}
-    threading.Thread(target=run_job, args=(job_id, steps), daemon=True).start()
-    return jsonify(JOBS[job_id]), 202
+    return jsonify(start_job(f"FEB_{fid}", steps, ROOT)), 202
 
 
 @app.get("/api/jobs/<job_id>")

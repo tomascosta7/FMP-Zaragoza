@@ -75,7 +75,8 @@ def _get_detector():
     with _lock:
         if _detector is None:
             from track_clip import Detector
-            models = sorted((ROOT / "models").glob("yolo11s_1280x736.onnx")) or sorted((ROOT / "models").glob("*.onnx"))
+            models = (sorted((ROOT / "models").glob("zgz_detector_v*.onnx"))[-1:]
+                      or sorted((ROOT / "models").glob("yolo11s_1280x736.onnx")) or sorted((ROOT / "models").glob("*.onnx")))
             _detector = Detector(models[0])
     return _detector
 
@@ -143,12 +144,15 @@ def frame(gid: str, t_ms: int):
     protos = _prototypes(labels)
     boxes = []
     for x0, y0, x1, y1, conf, cls in det.tolist():
-        if cls == 0 and (y1 - y0) < 35:          # tiny people: crowd far away
+        cls = int(cls)                           # unified classes: 0 zgz, 1 opp, 2 ref, 3 ball, 9 person
+        if cls != 3 and (y1 - y0) < 35:          # tiny people: crowd far away
             continue
         b = {"x0": round(x0, 1), "y0": round(y0, 1), "x1": round(x1, 1), "y1": round(y1, 1),
              "conf": round(conf, 3), "cls": None, "suggested": None}
-        if cls == 32:
-            b["suggested"] = 3
+        if cls in (0, 1, 2, 3):                  # our trained model already knows the class
+            b["suggested"] = cls
+            if cls != 3:
+                b["colour"] = _torso(img, (x0, y0, x1, y1))
         else:
             col = _torso(img, (x0, y0, x1, y1))
             b["colour"] = col
