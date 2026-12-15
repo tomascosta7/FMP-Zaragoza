@@ -135,6 +135,21 @@ def tracking(gid: str):
     return jsonify(out)
 
 
+@app.get("/api/games/<gid>/analytics")
+def analytics(gid: str):
+    game_dir(gid)
+    sys.path.insert(0, str(SRC))
+    import tracking_metrics
+    res = tracking_metrics.compute(gid)
+    players = pd.read_parquet(PROCESSED / "catalog" / "players.parquet")
+    rosters = pd.read_parquet(PROCESSED / "catalog" / "rosters.parquet")
+    ro = rosters[rosters["game_id"] == gid].merge(players[["player_id", "player_name"]], on="player_id")
+    info = ro.set_index("player_id")[["player_name", "jersey"]].to_dict("index")
+    for p in res["players"]:
+        p.update(info.get(p["player_id"], {}))
+    return jsonify(res)
+
+
 @app.get("/api/games/<gid>/video")
 def video(gid: str):
     vs = read(gid, "video_sources")

@@ -9,6 +9,7 @@ import Labelling from "./pages/Labelling";
 import Calibration from "./pages/Calibration";
 import Processing from "./pages/Processing";
 import Review from "./pages/Review";
+import Analytics from "./pages/Analytics";
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
           <Route path="/calibrate/:id" element={<Calibration />} />
           <Route path="/process/:id" element={<Processing />} />
           <Route path="/review/:id" element={<Review />} />
+          <Route path="/analytics/:id" element={<Analytics />} />
         </Routes>
       </main>
     </BrowserRouter>

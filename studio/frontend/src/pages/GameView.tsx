@@ -168,7 +168,8 @@ export default function GameView() {
             <Link className="btn ghost" to={`/label/${id}`}>Label frames</Link>
             <Link className="btn ghost" to={`/calibrate/${id}`}>Calibrate court</Link>
             <Link className="btn ghost" to={`/process/${id}`}>Process tracking</Link>
-            <Link className="btn" to={`/review/${id}`}>Review players</Link>
+            <Link className="btn ghost" to={`/review/${id}`}>Review players</Link>
+            <Link className="btn" to={`/analytics/${id}`}>Analytics</Link>
           </div>
         </div>
       </div>
