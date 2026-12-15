@@ -12,6 +12,7 @@ from court import HALF, WIDTH, plotly_court_shapes  # noqa: E402
 from metrics import context_points, league_profile, lineup_ratings, phase_table, season_table  # noqa: E402
 from shots import ZONES, add_court_coords, zone_table  # noqa: E402
 import media  # noqa: E402
+import player_bio  # noqa: E402
 import ui  # noqa: E402
 
 COMPETITIONS = {  # label -> (data folder, calendar file, data source)
@@ -225,6 +226,7 @@ def render_team(COMP: str, team: str, intro=None, chips=None, home: bool = False
             net_c = ui.MUTED if net == "–" else (ui.GOOD if r_.Net >= 0 else ui.BAD)
             cards.append(f'''<a class="mx-link" href="{player_url(lic, COMP)}" target="_self"><div class="mx-card" style="--tc:{TEAM_COLOR}"><span class="net" style="color:{net_c}">{net}</span>
 {player_img(lic, "ph", number=False)}<div class="nm">{media.short_name(info.get("player", lic))}</div><div class="no">{num_txt}</div>
+<div class="bi">{player_bio.bio_line(player_bio.bio_by_license(lic)) or "&nbsp;"}</div>
 <div class="st"><span><b>{int(r_.poss)}</b>poss</span><span><b>{r_.ORtg:.0f}</b>ORtg</span>
 <span><b>{r_.DRtg:.0f}</b>DRtg</span></div></div></a>''')
         st.markdown(f'<div class="mx-grid">{"".join(cards)}</div>', unsafe_allow_html=True)

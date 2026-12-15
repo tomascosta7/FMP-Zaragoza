@@ -10,7 +10,10 @@ import cv2
 import pandas as pd
 from flask import Blueprint, abort, jsonify, request, send_file
 
-from common import start_job
+from common import player_photo_url, start_job
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+import player_bio  # noqa: E402  (manual bio + FEB page, joined on the FEB player id)
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src" / "universe"))
@@ -38,7 +41,12 @@ def review(gid: str):
     players = pd.read_parquet(PROCESSED / "catalog" / "players.parquet")
     rosters = pd.read_parquet(PROCESSED / "catalog" / "rosters.parquet")
     ro = rosters[rosters["game_id"] == gid].merge(players[["player_id", "player_name", "photo_url"]], on="player_id")
-    names = ro.set_index("player_id")[["player_name", "jersey", "team_id", "photo_url"]].to_dict("index")
+    ro["photo_url"] = ro["player_id"].map(player_photo_url)  # local copy only (assets/players)
+    bios = ro["player_id"].map(lambda i: player_bio.bio_by_player_id(i) or {})
+    # object dtype keeps None (JSON null) instead of NaN for unknown values
+    ro["position"] = pd.Series([b.get("position") for b in bios], index=ro.index, dtype=object)
+    ro["height_cm"] = pd.Series([b.get("height_cm") for b in bios], index=ro.index, dtype=object)
+    names = ro.set_index("player_id")[["player_name", "jersey", "team_id", "photo_url", "position", "height_cm"]].to_dict("index")
     for ch in chains:
         got = [assign[str(t)] for t in ch["tracks"] if str(t) in assign]
         ch["assigned"] = max(set(got), key=got.count) if got else None

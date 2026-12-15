@@ -26,7 +26,7 @@ import pandas as pd
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import JOBS, map_path, start_job  # noqa: E402
+from common import JOBS, map_path, player_photo_file, player_photo_url, start_job  # noqa: E402
 from calibration import bp as calibration_bp  # noqa: E402
 from process import bp as process_bp  # noqa: E402
 from review import bp as review_bp  # noqa: E402
@@ -65,6 +65,15 @@ def read(gid: str, table: str, columns: list[str] | None = None) -> pd.DataFrame
 
 
 # ----------------------------------------------------------------------------- API
+@app.get("/api/players/<int:pid>/photo")
+def player_photo(pid: int):
+    f = player_photo_file(pid)
+    if not f:
+        abort(404)
+    resp = send_file(f, max_age=7 * 24 * 3600)
+    return resp
+
+
 @app.get("/api/health")
 def health():
     return jsonify({"status": "ok", "app": "Zaragoza Tracking Studio", "time": datetime.now(timezone.utc).isoformat()})
@@ -89,6 +98,7 @@ def game(gid: str):
     players = pd.read_parquet(PROCESSED / "catalog" / "players.parquet")
     rosters = pd.read_parquet(PROCESSED / "catalog" / "rosters.parquet")
     ro = rosters[rosters["game_id"] == gid].merge(players[["player_id", "player_name", "photo_url"]], on="player_id")
+    ro["photo_url"] = ro["player_id"].map(player_photo_url)  # local copy only; the catalog keeps the FEB source URL
     return jsonify({**summary,
                     "video": clean(vs)[0] if len(vs) else None,
                     "tracking_windows": clean(tracked[["start_video_ms", "end_video_ms", "reason"]]) if len(tracked) else [],

@@ -156,17 +156,20 @@ def pct_bars(rows: list[tuple[str, str, float, str]]) -> str:
 
 # ---------------------------------------------------------------- player page
 def player_banner(photo: str, name: str, number, team: str, comp: str, chips: list[tuple[str, str]],
-                  home: bool, back_url: str) -> str:
+                  home: bool, back_url: str, bio: list[tuple[str, str]] | None = None, full_name: str = "") -> str:
     c1 = MAROON if home else darker(media.team_color(team), .45)
     c2 = RED if home else media.team_color(team)
     chip_html = "".join(f'<div class="zb-chip"><span>{escape(k)}</span><b>{v}</b></div>' for k, v in chips)
     num = f'<span class="zb-pnum">#{escape(str(number))}</span>' if isinstance(number, str) and number else ""
+    bio_html = ('<div class="zb-bio">' + "".join(f'<span><small>{escape(k)}</small>{escape(v)}</span>' for k, v in bio)
+                + '</div>') if bio else ""
+    full_html = f'<div class="zb-fullname">{escape(full_name)}</div>' if full_name else ""
     return f'''<a class="zb-back" href="{back_url}" target="_self">← Back to {escape(team.title())}</a>
 <div class="zb-banner zb-pbanner" style="--c1:{c1};--c2:{c2}">
 <div class="zb-pphoto"><img src="{photo}"/></div>
 <div class="zb-banner-main"><div class="zb-kicker zb-pteam">{media.img(media.team_crest(team))}{escape(team.title())}</div>
-<div class="zb-title">{escape(name)} {num}</div>
-<div class="zb-comp">{media.img(media.competition_logo(comp), "", comp)}{escape(comp)} · 2026-27</div></div>
+<div class="zb-title">{escape(name)} {num}</div>{full_html}
+<div class="zb-comp">{media.img(media.competition_logo(comp), "", comp)}{escape(comp)} · 2026-27</div>{bio_html}</div>
 <div class="zb-banner-side"><div class="zb-chips">{chip_html}</div></div></div>'''
 
 
@@ -325,6 +328,11 @@ h1,h2,h3,h4{{font-family:{HEAD_FONT};letter-spacing:.2px}}
 .mx-card .ph{{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:top center;background:#fff;
   border:4px solid #fff;margin-top:-48px;box-shadow:0 4px 12px rgba(0,0,0,.15)}}
 .mx-card .nm{{font-weight:700;margin-top:6px;font-size:1rem;line-height:1.2;padding:0 8px}}
+.mx-card .bi{{color:{MUTED};font-size:.78rem;font-weight:600;margin-top:1px;min-height:1em}}
+.zb-fullname{{font-size:.9rem;opacity:.8;margin-top:4px;letter-spacing:.5px}}
+.zb-bio{{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px}}
+.zb-bio span{{display:flex;flex-direction:column;font-weight:700;font-size:1rem;line-height:1.15}}
+.zb-bio small{{font-size:.62rem;text-transform:uppercase;letter-spacing:1.5px;opacity:.7;font-weight:600}}
 .mx-card .no{{color:{RED};font-family:{HEAD_FONT};font-weight:700;font-size:1rem}}
 .mx-card .net{{position:absolute;top:10px;right:10px;font-family:{HEAD_FONT};font-weight:700;font-size:.95rem;
   padding:2px 9px;border-radius:999px;background:#fff}}

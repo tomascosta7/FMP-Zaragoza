@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, fmtVideo, type Job, ZARAGOZA_ID } from "../api";
 
@@ -7,7 +7,18 @@ type Chain = {
   chain_id: string; team_id: number; zaragoza: boolean; tracks: number[]; start_ms: number; end_ms: number;
   frames: number; candidates: Cand[]; ocr_total: number; assigned: number | null;
 };
-type Player = { player_name: string; jersey: string; team_id: number; photo_url: string | null };
+type Player = { player_name: string; jersey: string; team_id: number; photo_url: string | null;
+  position?: string | null; height_cm?: number | null };
+
+// Local photo (assets/players, served by /api/players/<id>/photo) or initials when it is missing.
+function Avatar({ p }: { p?: Player }) {
+  const box: CSSProperties = { width: 26, height: 26, borderRadius: "50%", flex: "none", background: "#F3F4F6",
+    border: "1px solid var(--line)", objectFit: "cover", objectPosition: "top center" };
+  if (p?.photo_url) return <img src={p.photo_url} alt="" style={box} loading="lazy" />;
+  const ini = (p?.player_name ?? "?").split(/[.\s]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("");
+  return <span style={{ ...box, display: "inline-flex", alignItems: "center", justifyContent: "center",
+    fontSize: 10, fontWeight: 700, color: "var(--ink)" }}>{ini}</span>;
+}
 type BoxAt = { t: number; box: [number, number, number, number] };
 
 const W = 1280, H = 720;
@@ -120,10 +131,17 @@ export default function Review() {
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       {c.candidates.map((p) => (
                         <button key={p.player_id} onClick={() => assign(c, c.assigned === p.player_id ? null : p.player_id)}
-                          className="btn" style={{ padding: "4px 10px", fontSize: 12,
+                          className="btn" style={{ padding: "3px 10px 3px 3px", fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6,
                             background: c.assigned === p.player_id ? (c.team_id === ZARAGOZA_ID ? "var(--red)" : "var(--navy)") : "#fff",
                             color: c.assigned === p.player_id ? "#fff" : "var(--ink)", border: "1px solid var(--line)" }}>
-                          {name(p.player_id)}{p.ocr_votes > 0 && <span className="chip ok" style={{ marginLeft: 6 }}>#{p.jersey} seen ×{p.ocr_votes}</span>}
+                          <Avatar p={players[p.player_id]} />
+                          {name(p.player_id)}
+                          {(players[p.player_id]?.position || players[p.player_id]?.height_cm) && (
+                            <span style={{ color: "var(--muted, #6B7280)", fontWeight: 600 }}>
+                              {[players[p.player_id]?.position, players[p.player_id]?.height_cm ? `${players[p.player_id]?.height_cm} cm` : null]
+                                .filter(Boolean).join(" · ")}
+                            </span>)}
+                          {p.ocr_votes > 0 && <span className="chip ok" style={{ marginLeft: 6 }}>#{p.jersey} seen ×{p.ocr_votes}</span>}
                         </button>
                       ))}
                     </div>

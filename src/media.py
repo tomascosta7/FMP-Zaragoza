@@ -5,7 +5,8 @@ Real images live in assets/ (kept out of GitHub, like the raw data):
     assets/teams/<team>.png                      e.g. casademont-zaragoza.png
     assets/players/<team>/<player>.jpg           e.g. casademont-zaragoza/m-hempe.jpg
 Any of .png .jpg .jpeg .webp .svg works. A player file can also be named after her full name
-(m-ortiz-vives.jpg) or her licence ID (11300255.jpg). Run `python3 src/assets_checklist.py`
+(m-ortiz-vives.jpg) or her licence ID (11300255.jpg). Photos downloaded by
+src/scrapers/feb_player_photos.py are named <FEB player id>.jpg and found through the licence. Run `python3 src/assets_checklist.py`
 for the full list of expected file names.
 
 Anything missing gets a generated placeholder (initials in the team colour), so the app never
@@ -166,15 +167,49 @@ def team_crest(team: str) -> str:
     return _uri(p, 240) if p else _team_placeholder(team)
 
 
-def player_photo(name: str, team: str, license=None, number=None) -> str:
+FEB_IDS = ROOT / "data" / "processed" / "feb" / "player_ids.csv"
+
+
+@lru_cache(maxsize=4)
+def _feb_ids(mtime: float) -> dict[str, str]:
+    import csv
+    with FEB_IDS.open() as fh:
+        return {r["license"]: r["player_id"] for r in csv.DictReader(fh) if r.get("conflict") != "True"}
+
+
+def feb_player_id(license) -> str | None:
+    """FEB licence -> FEB player id (the person; also the id of the FEB photo). Built by
+    src/scrapers/feb_player_photos.py from the play-by-play (idLicense / idPlayer), IDs only."""
+    if license in (None, "") or not FEB_IDS.exists():
+        return None
+    return _feb_ids(FEB_IDS.stat().st_mtime).get(str(license))
+
+
+def feb_photo_file(player_id) -> Path | None:
+    """Photo downloaded by feb_player_photos.py: assets/players/<any team>/<FEB player id>.jpg
+    (any team folder, so a player who changed team mid-season keeps one photo)."""
+    if player_id in (None, ""):
+        return None
+    for ext in EXTS:
+        hits = sorted((ASSETS / "players").glob(f"*/{player_id}{ext}"))
+        if hits:
+            return hits[0]
+    return None
+
+
+def _player_file(name: str, team: str, license=None) -> Path | None:
     stems = player_slugs(name) + ([str(license)] if license not in (None, "") else [])
-    p = _find(ASSETS / "players" / team_slug(team), stems)
+    p = _find(ASSETS / "players" / team_slug(team), stems)  # a photo you added by hand wins
+    return p or feb_photo_file(feb_player_id(license)) or feb_photo_file(license)
+
+
+def player_photo(name: str, team: str, license=None, number=None) -> str:
+    p = _player_file(name, team, license)
     return _uri(p, 360) if p else _player_placeholder(name, team, number)
 
 
 def has_player_photo(name: str, team: str, license=None) -> bool:
-    stems = player_slugs(name) + ([str(license)] if license not in (None, "") else [])
-    return _find(ASSETS / "players" / team_slug(team), stems) is not None
+    return _player_file(name, team, license) is not None
 
 
 # ---------------------------------------------------------------- HTML pieces

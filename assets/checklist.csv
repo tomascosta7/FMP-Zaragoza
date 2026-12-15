@@ -1,6 +1,6 @@
 kind,competition,team,player,file,found
-competition,LF Endesa,,,competitions/lf-endesa.png,False
-competition,EuroLeague Women,,,competitions/euroleague-women.png,False
+competition,LF Endesa,,,competitions/lf-endesa.png,True
+competition,EuroLeague Women,,,competitions/euroleague-women.png,True
 team,LF Endesa,AZULMARINO MALLORCA PALMA,,teams/azulmarino-mallorca-palma.png,False
 team,LF Endesa,BAXI FERROL,,teams/baxi-ferrol.png,False
 team,LF Endesa,CADI LA SEU,,teams/cadi-la-seu.png,False
@@ -15,7 +15,7 @@ team,LF Endesa,KUTXABANK ARASKI,,teams/kutxabank-araski.png,False
 team,LF Endesa,MEINS AVENIDA,,teams/meins-avenida.png,False
 team,LF Endesa,MIRAI EUSKOTREN,,teams/mirai-euskotren.png,False
 team,LF Endesa,MOVISTAR ESTUDIANTES,,teams/movistar-estudiantes.png,False
-team,LF Endesa,SPAR GIRONA,,teams/spar-girona.png,False
+team,LF Endesa,SPAR GIRONA,,teams/spar-girona.png,True
 team,LF Endesa,VALENCIA B.C.,,teams/valencia-basket.png,False
 player,LF Endesa,AZULMARINO MALLORCA PALMA,A. TORRENS SALOM,players/azulmarino-mallorca-palma/a-torrens.jpg,False
 player,LF Endesa,AZULMARINO MALLORCA PALMA,B. MILLAN MODIA,players/azulmarino-mallorca-palma/b-millan.jpg,False
@@ -54,18 +54,18 @@ player,LF Endesa,CADI LA SEU,M. MORALES ROMERO,players/cadi-la-seu/m-morales.jpg
 player,LF Endesa,CADI LA SEU,N. NIARE,players/cadi-la-seu/n-niare.jpg,False
 player,LF Endesa,CADI LA SEU,P. MBU,players/cadi-la-seu/p-mbu.jpg,False
 player,LF Endesa,CADI LA SEU,P. SUÁREZ AZCÁRATE,players/cadi-la-seu/p-suarez.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,A. SHEPPARD,players/casademont-zaragoza/a-sheppard.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,C. BRITO HERNÁNDEZ,players/casademont-zaragoza/c-brito.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,H. OMA GIRALT,players/casademont-zaragoza/h-oma.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,K. VITOLA,players/casademont-zaragoza/k-vitola.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,L. FLORES COSTA,players/casademont-zaragoza/l-flores.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,M. HEMPE,players/casademont-zaragoza/m-hempe.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,M. ORTIZ VIVES,players/casademont-zaragoza/m-ortiz.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,N. FINGALL,players/casademont-zaragoza/n-fingall.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,N. HERMOSA MONREAL,players/casademont-zaragoza/n-hermosa.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,O. BANKOLE,players/casademont-zaragoza/o-bankole.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,V. VORACKOVA,players/casademont-zaragoza/v-vorackova.jpg,False
-player,LF Endesa,CASADEMONT ZARAGOZA,Y. GARZON,players/casademont-zaragoza/y-garzon.jpg,False
+player,LF Endesa,CASADEMONT ZARAGOZA,A. SHEPPARD,players/casademont-zaragoza/a-sheppard.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,C. BRITO HERNÁNDEZ,players/casademont-zaragoza/c-brito.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,H. OMA GIRALT,players/casademont-zaragoza/h-oma.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,K. VITOLA,players/casademont-zaragoza/k-vitola.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,L. FLORES COSTA,players/casademont-zaragoza/l-flores.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,M. HEMPE,players/casademont-zaragoza/m-hempe.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,M. ORTIZ VIVES,players/casademont-zaragoza/m-ortiz.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,N. FINGALL,players/casademont-zaragoza/n-fingall.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,N. HERMOSA MONREAL,players/casademont-zaragoza/n-hermosa.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,O. BANKOLE,players/casademont-zaragoza/o-bankole.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,V. VORACKOVA,players/casademont-zaragoza/v-vorackova.jpg,True
+player,LF Endesa,CASADEMONT ZARAGOZA,Y. GARZON,players/casademont-zaragoza/y-garzon.jpg,True
 player,LF Endesa,CELTA  FEMXA ZORKA,A. RODRIGUEZ VIDAL,players/celta-femxa-zorka/a-rodriguez.jpg,False
 player,LF Endesa,CELTA  FEMXA ZORKA,C. SAMSON,players/celta-femxa-zorka/c-samson.jpg,False
 player,LF Endesa,CELTA  FEMXA ZORKA,D. BERMEJO ESCRIBANO,players/celta-femxa-zorka/d-bermejo.jpg,False

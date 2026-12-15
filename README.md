@@ -12,7 +12,7 @@ pre-game and post-game reports across the five phases of the game, built on even
 ```
 data/raw/feb/<game_id>/   raw JSON from the FEB live-stats pages (not in git)
 data/processed/           clean CSVs (not in git)
-src/scrapers/             data collection (feb_calendar.py, feb_scraper.py)
+src/scrapers/             data collection (feb_calendar.py, feb_scraper.py, feb_player_photos.py, feb_player_bio.py)
 src/parse_feb.py          raw JSON -> CSV (play-by-play, shots, box score)
 src/possessions.py        possessions, team-game stats, lineups (see docs/data_notes.md)
 notebooks/                exploration and analysis (01_exploracao_zaragoza.ipynb)
@@ -48,6 +48,17 @@ python src/scrapers/feb_scraper.py 2522866
 # 2. Convert to CSV
 python src/parse_feb.py 2522866
 ```
+
+Player photos and bio (once, after the games are downloaded; see assets/README.md):
+
+```bash
+python src/scrapers/feb_player_photos.py --team 1008630   # photos -> assets/players/
+python src/scrapers/feb_player_bio.py --team 1008630      # position, height, weight, birth date, nationality
+python src/player_bio.py                                  # check the merged bio
+```
+
+Bio: `data/manual/player_bio.csv` (by hand) wins over the FEB page (`data/processed/feb/player_bio_feb.csv`);
+both are joined on the FEB player id. Unknown values show as "–", never zero.
 
 ## App (prototype)
 

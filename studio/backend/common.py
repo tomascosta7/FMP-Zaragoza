@@ -15,6 +15,28 @@ def map_path(p: str) -> Path:
     return Path(p)
 
 
+# ----------------------------------------------------------------------------- player photos
+PLAYER_PHOTOS = Path(__file__).resolve().parents[2] / "assets" / "players"
+PHOTO_EXTS = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def player_photo_file(player_id) -> Path | None:
+    """Local photo downloaded by src/scrapers/feb_player_photos.py (assets/players/<team>/<id>.jpg)."""
+    pid = str(player_id).strip()
+    if not pid.isdigit():
+        return None
+    for ext in PHOTO_EXTS:
+        hits = sorted(PLAYER_PHOTOS.glob(f"*/{pid}{ext}"))
+        if hits:
+            return hits[0]
+    return None
+
+
+def player_photo_url(player_id) -> str | None:
+    """URL the app uses for a photo: always local (never FEB); None = show the placeholder."""
+    return f"/api/players/{player_id}/photo" if player_photo_file(player_id) else None
+
+
 # ----------------------------------------------------------------------------- background jobs
 import re
 import subprocess

@@ -28,3 +28,6 @@ studio/frontend/node_modules/
 # Manual data (player bio: personal data of real players) and the frontend build
 data/manual/
 studio/frontend/dist/
+
+# Photo provenance list (FEB data, stays on this computer)
+assets/players/photos_manifest.csv

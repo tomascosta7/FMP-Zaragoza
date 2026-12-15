@@ -11,6 +11,7 @@ import streamlit as st
 
 from core import (C_LEAGUE, C_MISS, DEFAULT_TEAM, HALF, WIDTH, ZONES, load, load_player_games, media,
                   player_table, player_url, plotly_court_shapes, ui, zone_table)
+import player_bio  # noqa: E402  (src/ is on the path via core)
 
 COMP = st.session_state.get("competition") or "LF Endesa"
 games, tg, poss, players, shots = load(COMP)
@@ -65,7 +66,16 @@ pc = lambda v: "–" if pd.isna(v) else f"{100 * v:.1f}%"  # noqa: E731
 back = "./" if home else f"./competitors?team={quote(team)}&comp={quote(COMP)}"
 photo = media.player_photo(p["player"], team, pid, number)
 chips = [("Games", f"{int(p['gp'])}"), ("Minutes", f"{p['min_pg']:.1f}"), ("+/- per game", f"{p['pm_pg']:+.1f}")]
-st.markdown(ui.player_banner(photo, name, number, team, COMP, chips, home, back), unsafe_allow_html=True)
+b = player_bio.bio_by_license(pid) or {}
+dash = "–"  # unknown, never zero
+age = (f"{b['age']}" + (f" (born {b['birth_year']})" if b.get("birth_year") and not b.get("birth_date") else "")
+       if b.get("age") else dash)
+bio = [("Position", b.get("position_name") or dash), ("Height", f"{b['height_cm']} cm" if b.get("height_cm") else dash),
+       ("Age", age), ("Nationality", b.get("nationality") or dash)]
+if b.get("weight_kg"):
+    bio.insert(2, ("Weight", f"{b['weight_kg']} kg"))
+st.markdown(ui.player_banner(photo, name, number, team, COMP, chips, home, back, bio=bio,
+                             full_name=b.get("full_name") or ""), unsafe_allow_html=True)
 
 mine = pg[(pg["license"] == pid) & (pg["min"] > 0)].merge(
     tg[["game_id", "team", "opp", "home", "win", "pts", "opp_pts", "round"]].rename(
