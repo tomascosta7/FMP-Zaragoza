@@ -1,6 +1,7 @@
 # Dados brutos e processados ficam só no PC (dados da FEB, não se publicam)
 data/raw/
 data/processed/
+data/zaragoza_universe/
 *.mp4
 *.mov
 
@@ -21,3 +22,5 @@ assets/**/*.jpg
 assets/**/*.jpeg
 assets/**/*.webp
 assets/**/*.svg
+models/
+studio/frontend/node_modules/

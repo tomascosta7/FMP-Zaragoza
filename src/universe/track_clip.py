@@ -1,0 +1,396 @@
+"""Prototype tracker for a broadcast clip (Zaragoza Tracking Studio, step 1).
+
+Stage 1  detect : YOLO (ONNX) person + ball detection and camera motion (ORB + RANSAC homography
+                  between consecutive frames, players and graphics masked). Resumable by frame range.
+Stage 2  track  : court calibration propagated through the camera motion, players kept only if their
+                  feet are on the court, ByteTrack ids, team by jersey colour (k-means, voted per track),
+                  positions in metres, CSV + annotated video (broadcast + 2D court).
+
+Runs with onnxruntime only (no PyTorch). On a Mac it uses the CoreML provider (Apple GPU / Neural
+Engine) when available, otherwise the CPU.
+
+Usage:
+    python src/universe/track_clip.py detect --clip clip.mp4 --out OUT [--start 0 --end 750] [--step 2]
+    python src/universe/track_clip.py track  --clip clip.mp4 --out OUT --h0 H0.npy
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import court_calib  # noqa: E402
+import fiba_court as fc  # noqa: E402
+
+PERSON, BALL = 0, 32
+# Broadcast graphics that do not move with the camera (Siroko TV 720p): scorebug strip.
+STATIC_MASKS = [(230, 590, 1050, 650)]
+
+
+# ----------------------------------------------------------------------------- detection
+class Detector:
+    def __init__(self, model: Path, threads: int = 0):
+        import onnxruntime as ort
+        so = ort.SessionOptions()
+        if threads:
+            so.intra_op_num_threads = threads
+        prov = [p for p in ("CoreMLExecutionProvider", "CUDAExecutionProvider", "CPUExecutionProvider")
+                if p in ort.get_available_providers()]
+        self.sess = ort.InferenceSession(str(model), so, providers=prov)
+        self.inp = self.sess.get_inputs()[0].name
+        self.provider = self.sess.get_providers()[0]
+        shape = self.sess.get_inputs()[0].shape                # [1, 3, H, W]
+        self.in_h, self.in_w = int(shape[2]), int(shape[3])
+
+    def __call__(self, frame: np.ndarray, conf: float = 0.25) -> np.ndarray:
+        h, w = frame.shape[:2]
+        ih, iw = self.in_h, self.in_w                     # model input (e.g. 736 x 1280 or 1280 x 1280)
+        r = min(ih / h, iw / w)
+        nh, nw = int(round(h * r)), int(round(w * r))
+        canvas = np.full((ih, iw, 3), 114, np.uint8)
+        top, left = (ih - nh) // 2, (iw - nw) // 2
+        canvas[top:top + nh, left:left + nw] = frame if (nh, nw) == (h, w) else cv2.resize(frame, (nw, nh))
+        x = canvas[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255.0
+        out = self.sess.run(None, {self.inp: x})[0][0].T            # (8400, 84): cx cy w h + 80 scores
+        cls = out[:, 4:].argmax(1)
+        score = out[np.arange(len(out)), 4 + cls]
+        keep = (score > conf) & np.isin(cls, [PERSON, BALL])
+        b, cls, score = out[keep, :4], cls[keep], score[keep]
+        xyxy = np.c_[b[:, 0] - b[:, 2] / 2, b[:, 1] - b[:, 3] / 2, b[:, 0] + b[:, 2] / 2, b[:, 1] + b[:, 3] / 2]
+        xyxy[:, [0, 2]] = (xyxy[:, [0, 2]] - left) / r
+        xyxy[:, [1, 3]] = (xyxy[:, [1, 3]] - top) / r
+        res = []
+        for c in (PERSON, BALL):
+            m = cls == c
+            if not m.any():
+                continue
+            idx = cv2.dnn.NMSBoxes(xyxy[m].tolist(), score[m].tolist(), conf, 0.5)
+            idx = np.array(idx).reshape(-1)
+            res.append(np.c_[xyxy[m][idx], score[m][idx], np.full(len(idx), c)])
+        return np.vstack(res) if res else np.zeros((0, 6))
+
+
+def motion_mask(shape, boxes: np.ndarray) -> np.ndarray:
+    m = np.full(shape[:2], 255, np.uint8)
+    for x0, y0, x1, y1 in STATIC_MASKS:
+        m[y0:y1, x0:x1] = 0
+    for b in boxes:
+        x0, y0, x1, y1 = b[:4].astype(int)
+        m[max(0, y0 - 5):y1 + 5, max(0, x0 - 5):x1 + 5] = 0
+    return m
+
+
+def camera_motion(orb, prev, cur, mprev, mcur):
+    """Homography mapping previous-frame pixels to current-frame pixels (None if unreliable)."""
+    k1, d1 = orb.detectAndCompute(prev, mprev)
+    k2, d2 = orb.detectAndCompute(cur, mcur)
+    if d1 is None or d2 is None or len(k1) < 30 or len(k2) < 30:
+        return None, 0
+    matches = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True).match(d1, d2)
+    if len(matches) < 30:
+        return None, 0
+    p1 = np.float32([k1[m.queryIdx].pt for m in matches])
+    p2 = np.float32([k2[m.trainIdx].pt for m in matches])
+    M, inl = cv2.findHomography(p1, p2, cv2.RANSAC, 2.0)
+    n = int(inl.sum()) if inl is not None else 0
+    return (M if n >= 40 else None), n
+
+
+def detect(clip: Path, out: Path, model: Path, start: int, end: int | None, step: int) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    det = Detector(model)
+    cap = cv2.VideoCapture(str(clip))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    end = min(end or n, n)
+    orb = cv2.ORB_create(1500)
+    cap.set(cv2.CAP_PROP_POS_FRAMES, max(0, start - step))
+    prev_gray = prev_mask = None
+    if start > 0:   # previous processed frame for the motion chain
+        ok, f = cap.read()
+        if ok:
+            pb = det(f)
+            prev_gray, prev_mask = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY), motion_mask(f.shape, pb[pb[:, 5] == PERSON])
+        cap.set(cv2.CAP_PROP_POS_FRAMES, start)
+    rows, motion = [], []
+    for fi in range(start, end):
+        ok, frame = cap.read()
+        if not ok:
+            break
+        if (fi - start) % step:
+            continue
+        boxes = det(frame)
+        for b in boxes:
+            rows.append({"frame": fi, "x0": b[0], "y0": b[1], "x1": b[2], "y1": b[3], "conf": b[4], "cls": int(b[5])})
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        mask = motion_mask(frame.shape, boxes[boxes[:, 5] == PERSON])
+        if prev_gray is not None:
+            M, ninl = camera_motion(orb, prev_gray, gray, prev_mask, mask)
+            motion.append({"frame": fi, "ok": M is not None, "inliers": ninl,
+                           "M": json.dumps(M.tolist()) if M is not None else None})
+        prev_gray, prev_mask = gray, mask
+    tag = f"{start:06d}_{end:06d}"
+    pd.DataFrame(rows).to_parquet(out / f"det_{tag}.parquet", index=False)
+    pd.DataFrame(motion).to_parquet(out / f"motion_{tag}.parquet", index=False)
+    (out / "clip_info.json").write_text(json.dumps({"fps": fps, "frames": n, "step": step,
+                                                   "provider": det.provider}), encoding="utf-8")
+    print(f"frames {start}-{end}: {len(rows)} detections, provider {det.provider}")
+
+
+# ----------------------------------------------------------------------------- calibration
+def floor_mask(shape, H_court_to_img: np.ndarray, margin: float = 0.5) -> np.ndarray:
+    """Pixels on the court floor (the floor is planar, so its motion is an exact homography;
+    crowd, benches and LED boards are excluded because they move or change on their own)."""
+    corners = np.array([[-margin, -margin], [28 + margin, -margin], [28 + margin, 15 + margin], [-margin, 15 + margin]])
+    q = fc.project(H_court_to_img, corners)
+    m = np.zeros(shape[:2], np.uint8)
+    if np.isfinite(q).all():
+        cv2.fillPoly(m, [q.astype(np.int32)], 255)
+    return m
+
+
+def calibrate(clip: Path, out: Path, h0_path: Path, refine_lines: bool = True) -> None:
+    """Court homography per processed frame: match each frame to a reference keyframe on the floor
+    only; when the overlap gets too small the current frame becomes the new reference."""
+    info = json.loads((out / "clip_info.json").read_text())
+    det = pd.concat([pd.read_parquet(f) for f in sorted(out.glob("det_*.parquet"))])
+    frames = sorted(det["frame"].unique())
+    cap = cv2.VideoCapture(str(clip))
+    orb = cv2.ORB_create(3000)
+    bf = cv2.BFMatcher(cv2.NORM_HAMMING)
+    H = np.load(h0_path)
+    ref = prev = None
+    bank: list[dict] = []
+    rows = []
+    for fi in frames:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, fi)
+        ok, frame = cap.read()
+        if not ok:
+            break
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        boxes = det[(det["frame"] == fi) & (det["cls"] == PERSON)][["x0", "y0", "x1", "y1"]].to_numpy()
+        mask = cv2.bitwise_and(motion_mask(frame.shape, boxes), floor_mask(frame.shape, H))
+        if (rows and rows[-1]["status"] == "lost") or cv2.countNonZero(mask) < 0.15 * mask.size:
+            mask = motion_mask(frame.shape, boxes)        # calibration unsure: use the whole frame
+        k, d = orb.detectAndCompute(gray, mask)
+        status, n = "ref", 0
+
+        def match(src):
+            if src is None or src["d"] is None or d is None or len(k) < 50:
+                return None, 0
+            ms = [m for m, m2 in (p for p in bf.knnMatch(src["d"], d, k=2) if len(p) == 2)
+                  if m.distance < 0.75 * m2.distance]
+            if len(ms) < 30:
+                return None, len(ms)
+            p1 = np.float32([src["k"][m.queryIdx].pt for m in ms])
+            p2 = np.float32([k[m.trainIdx].pt for m in ms])
+            M, inl = cv2.findHomography(p1, p2, cv2.RANSAC, 2.0)
+            nn = int(inl.sum()) if inl is not None else 0
+            return (M if M is not None and nn >= 30 else None), nn
+
+        if ref is not None:
+            M, n = match(ref)                             # 1) against the reference keyframe
+            if M is not None:
+                H, status = M @ ref["H"], "matched"
+            else:
+                M, n = match(prev)                        # 2) against the previous frame (chain)
+                if M is not None:
+                    H, status = M @ prev["H"], "chained"
+                else:
+                    # 3) re-localise against a bank of well-calibrated keyframes (the camera keeps
+                    #    returning to similar views, e.g. the same basket).
+                    best = (None, 0, None)
+                    for kf in reversed(bank[-40:]):
+                        Mk, nk = match(kf)
+                        if Mk is not None and nk > best[1]:
+                            best = (Mk, nk, kf)
+                    if best[0] is not None:
+                        H, n, status = best[0] @ best[2]["H"], best[1], "relocalised"
+                    else:
+                        status = "lost"                   # camera cut / blur: keep the last H
+        H = H / H[2, 2]
+        info = {"ok": False}
+        if refine_lines:                                  # snap the court lines onto the painted lines
+            H, info = court_calib.refine(frame, H, boxes)
+        rows.append({"frame": fi, "status": status, "inliers": n, "refined": info.get("ok", False),
+                     "line_fit": info.get("inliers_after", np.nan), "H": json.dumps(H.tolist())})
+        cur = {"k": k, "d": d, "H": H.copy()}
+        if info.get("ok") and info.get("inliers_after", 0) >= 0.5 and (not bank or fi - bank[-1]["frame"] >= 25):
+            bank.append({**cur, "frame": fi})
+        if ref is None or status in ("chained", "relocalised") or (status == "matched" and n < 150):
+            ref = cur
+        prev = cur
+    pd.DataFrame(rows).to_parquet(out / "calibration.parquet", index=False)
+    r = pd.DataFrame(rows)
+    print("calibration:", r["status"].value_counts().to_dict(), "| refined on lines:",
+          f"{r['refined'].mean():.0%}", "| median line fit:", round(float(r["line_fit"].median()), 3))
+
+
+# ----------------------------------------------------------------------------- tracking
+def torso_colour(frame, b) -> np.ndarray:
+    x0, y0, x1, y1 = b
+    h, w = y1 - y0, x1 - x0
+    crop = frame[int(y0 + 0.18 * h):int(y0 + 0.5 * h), int(x0 + 0.25 * w):int(x1 - 0.25 * w)]
+    if crop.size == 0:
+        return np.full(3, np.nan)
+    lab = cv2.cvtColor(crop, cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(float)
+    return np.median(lab, axis=0)
+
+
+def track(clip: Path, out: Path, h0_path: Path, render: bool = True) -> None:
+    from simple_tracker import ByteTrackLite
+    info = json.loads((out / "clip_info.json").read_text())
+    fps, step = info["fps"], info["step"]
+    det = pd.concat([pd.read_parquet(f) for f in sorted(out.glob("det_*.parquet"))]).sort_values("frame")
+    mot = pd.concat([pd.read_parquet(f) for f in sorted(out.glob("motion_*.parquet"))]).set_index("frame")
+    frames = sorted(det["frame"].unique())
+
+    # Court -> image homography for every processed frame.
+    Hs, calib_ok = {}, {}
+    cal_path = out / "calibration.parquet"
+    if cal_path.exists():
+        cal = pd.read_parquet(cal_path).set_index("frame")
+        for fi in frames:
+            Hs[fi] = np.array(json.loads(cal.at[fi, "H"]))
+            calib_ok[fi] = bool(cal.at[fi, "status"] != "lost" or cal.at[fi, "refined"])
+    else:                                             # fallback: chain of frame-to-frame motions
+        H = np.load(h0_path)
+        for fi in frames:
+            if fi in mot.index and mot.at[fi, "ok"]:
+                H = np.array(json.loads(mot.at[fi, "M"])) @ H
+                calib_ok[fi] = True
+            else:
+                calib_ok[fi] = fi == frames[0]
+            Hs[fi] = H / H[2, 2]
+
+    cap = cv2.VideoCapture(str(clip))
+    tracker = ByteTrackLite(max_lost=int(2 * fps / step))
+    recs, frame_cache = [], {}
+    for fi in frames:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, fi)
+        ok, frame = cap.read()
+        if not ok:
+            break
+        d = det[(det["frame"] == fi) & (det["cls"] == PERSON)]
+        Hinv = np.linalg.inv(Hs[fi])
+        feet = np.c_[((d["x0"] + d["x1"]) / 2).to_numpy(), d["y1"].to_numpy()]
+        court = fc.project(Hinv, feet) if len(feet) else np.zeros((0, 2))
+        on = (court[:, 0] > -0.5) & (court[:, 0] < 28.5) & (court[:, 1] > -0.5) & (court[:, 1] < 15.5) \
+            if len(court) else np.zeros(0, bool)
+        d, court = d[on], court[on]
+        M = np.array(json.loads(mot.at[fi, "M"])) if fi in mot.index and mot.at[fi, "ok"] else None
+        tracker.apply_camera(M)
+        for tid, b, cf in tracker.update(d[["x0", "y0", "x1", "y1"]].to_numpy(), d["conf"].to_numpy()):
+            c = fc.project(Hinv, np.array([[(b[0] + b[2]) / 2, b[3]]]))[0]
+            recs.append({"frame": fi, "video_ms": fi / fps * 1000, "track_id": int(tid),
+                         "x0": b[0], "y0": b[1], "x1": b[2], "y1": b[3], "conf": float(cf),
+                         "x": c[0], "y": c[1], "calib_ok": calib_ok[fi], "colour": torso_colour(frame, b)})
+        balls = det[(det["frame"] == fi) & (det["cls"] == BALL)].sort_values("conf", ascending=False).head(1)
+        for _, bb in balls.iterrows():
+            recs.append({"frame": fi, "video_ms": fi / fps * 1000, "track_id": -1, "x0": bb.x0, "y0": bb.y0,
+                         "x1": bb.x1, "y1": bb.y1, "conf": bb.conf, "x": np.nan, "y": np.nan,
+                         "calib_ok": calib_ok[fi], "colour": np.full(3, np.nan)})
+    t = pd.DataFrame(recs)
+
+    # Teams: k-means (3 groups: two teams + referees) on torso colour, then a vote per track.
+    pl = t[t["track_id"] >= 0].copy()
+    X = np.vstack(pl["colour"].to_numpy())
+    X[:, 1:] = (X[:, 1:] - 128) * 2.5                  # weight colour (a*, b*) over brightness: grey refs vs yellow/white
+    good = ~np.isnan(X).any(1)
+    crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 100, 0.5)
+    _, lab, centres = cv2.kmeans(X[good].astype(np.float32), 3, None, crit, 10, cv2.KMEANS_PP_CENTERS)
+    pl.loc[pl.index[good], "cluster"] = lab.ravel()
+    vote = pl.groupby("track_id")["cluster"].agg(lambda s: s.mode().iloc[0] if s.notna().any() else np.nan)
+    sizes = pl.groupby(pl["track_id"].map(vote))["track_id"].nunique()
+    ref_cluster = sizes.idxmin()                         # fewest tracks -> referees
+    teams = [c for c in range(3) if c != ref_cluster]
+    dark = min(teams, key=lambda c: centres[c][0])       # darker jerseys (L*)
+    names = {dark: "dark", [c for c in teams if c != dark][0]: "light", ref_cluster: "referee"}
+    t["team"] = t["track_id"].map(vote).map(names)
+    t.loc[t["track_id"] < 0, "team"] = "ball"
+    # Smooth positions per track (rolling median, 5 samples).
+    t = t.sort_values(["track_id", "frame"])
+    for col in ("x", "y"):
+        t[col + "_s"] = t.groupby("track_id")[col].transform(lambda s: s.rolling(5, center=True, min_periods=1).median())
+    t.drop(columns=["colour"]).to_csv(out / "tracks.csv", index=False)
+    summary = {"frames": len(frames), "tracks": int(pl["track_id"].nunique()),
+               "tracks_by_team": t[t.track_id >= 0].groupby("team")["track_id"].nunique().to_dict(),
+               "calibrated_frames": float(np.mean(list(calib_ok.values()))),
+               "mean_players_per_frame": float(t[(t.track_id >= 0) & (t.team != "referee")].groupby("frame").size().mean()),
+               "ball_detected_frames": float(t[t.track_id < 0]["frame"].nunique() / len(frames))}
+    (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+    if render:
+        render_video(clip, out, t, Hs, frames, fps, step)
+
+
+COL = {"dark": (40, 40, 40), "light": (0, 215, 255), "referee": (160, 160, 160), "ball": (0, 120, 255)}
+
+
+def render_video(clip, out, t, Hs, frames, fps, step):
+    mm, to_px = fc.minimap(scale=22, margin=20)
+    cap = cv2.VideoCapture(str(clip))
+    W, Hh = 1280, 720
+    pad_h = mm.shape[0] + 20
+    vw = cv2.VideoWriter(str(out / "tracking_test.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), fps / step, (W, Hh + pad_h))
+    by_frame = dict(tuple(t.groupby("frame")))
+    for fi in frames:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, fi)
+        ok, frame = cap.read()
+        if not ok:
+            break
+        fc.draw_on_image(frame, Hs[fi], (0, 255, 255), 1)
+        m = mm.copy()
+        for _, r in by_frame.get(fi, pd.DataFrame()).iterrows():
+            c = COL.get(r["team"], (255, 0, 255))
+            p0, p1 = (int(r.x0), int(r.y0)), (int(r.x1), int(r.y1))
+            cv2.rectangle(frame, p0, p1, c if r["team"] != "dark" else (255, 255, 255), 2, cv2.LINE_AA)
+            if r.track_id >= 0:
+                cv2.putText(frame, str(int(r.track_id)), (p0[0], p0[1] - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
+                            (255, 255, 255), 1, cv2.LINE_AA)
+                if np.isfinite(r.x_s):
+                    q = to_px([r.x_s, r.y_s])[0].astype(int)
+                    cv2.circle(m, tuple(q), 7, c, -1, cv2.LINE_AA)
+                    cv2.circle(m, tuple(q), 7, (255, 255, 255), 1, cv2.LINE_AA)
+                    cv2.putText(m, str(int(r.track_id)), (q[0] + 8, q[1] - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.4,
+                                (30, 30, 30), 1, cv2.LINE_AA)
+        canvas = np.full((Hh + pad_h, W, 3), 245, np.uint8)
+        canvas[:Hh] = frame
+        x0 = (W - m.shape[1]) // 2
+        canvas[Hh + 10:Hh + 10 + m.shape[0], x0:x0 + m.shape[1]] = m
+        cv2.putText(canvas, "Zaragoza Tracking Studio - prototype (YOLO11s + ByteTrack + court homography)",
+                    (10, Hh + pad_h - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (80, 80, 80), 1, cv2.LINE_AA)
+        vw.write(canvas)
+    vw.release()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("stage", choices=["detect", "calibrate", "track"])
+    ap.add_argument("--clip", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--model", type=Path, default=ROOT / "models" / "yolo11s_1280x736.onnx")
+    ap.add_argument("--start", type=int, default=0)
+    ap.add_argument("--end", type=int)
+    ap.add_argument("--step", type=int, default=2, help="Process every n-th frame (1 = all 25 fps)")
+    ap.add_argument("--h0", type=Path, help="Court-to-image homography of the first frame (.npy)")
+    ap.add_argument("--no-render", action="store_true")
+    a = ap.parse_args()
+    if a.stage == "detect":
+        detect(a.clip, a.out, a.model, a.start, a.end, a.step)
+    elif a.stage == "calibrate":
+        calibrate(a.clip, a.out, a.h0)
+    else:
+        track(a.clip, a.out, a.h0, not a.no_render)
+
+
+if __name__ == "__main__":
+    main()
