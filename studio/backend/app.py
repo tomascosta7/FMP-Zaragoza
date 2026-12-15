@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import JOBS, map_path, start_job  # noqa: E402
 from calibration import bp as calibration_bp  # noqa: E402
 from process import bp as process_bp  # noqa: E402
+from review import bp as review_bp  # noqa: E402
 from labelling import bp as labelling_bp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +44,7 @@ app = Flask(__name__, static_folder=None)
 app.register_blueprint(labelling_bp)
 app.register_blueprint(calibration_bp)
 app.register_blueprint(process_bp)
+app.register_blueprint(review_bp)
 
 
 def clean(df: pd.DataFrame) -> list[dict]:
@@ -117,6 +119,8 @@ def tracking(gid: str):
         return jsonify([])
     pt = pt[(pt["video_time_ms"] >= start) & (pt["video_time_ms"] <= end) & pt["spatial_valid"].fillna(False)]
     fr = read(gid, "tracking_frames").set_index("frame_index")
+    rosters = pd.read_parquet(PROCESSED / "catalog" / "rosters.parquet")
+    jersey = rosters[rosters["game_id"] == gid].set_index("player_id")["jersey"].astype(str).to_dict()
     out = []
     for fi, g in pt.groupby("frame_index"):
         out.append({"frame": int(fi), "t": float(g["video_time_ms"].iloc[0]),
@@ -126,6 +130,7 @@ def tracking(gid: str):
                                  "player_id": None if pd.isna(r.player_id) else int(r.player_id),
                                  "x": round(float(r.x), 2), "y": round(float(r.y), 2),
                                  "speed": None if pd.isna(r.speed_ms) else round(float(r.speed_ms), 2),
+                                 "jersey": None if pd.isna(r.player_id) else jersey.get(int(r.player_id)),
                                  "role": r.id_method} for r in g.itertuples()]})
     return jsonify(out)
 

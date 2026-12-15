@@ -60,6 +60,14 @@ def main() -> None:
     frame_offset = int(round(a.clip_start_s * a.fps))
     t["video_time_ms"] = t["video_ms"] + offset_ms
     t["frame_index"] = t["frame"] + frame_offset
+    # Track ids restart at 1 in every run: make them unique in the game (first frame of the run * 1000 + id).
+    run_base = int(t["frame_index"].min()) * 1000
+    t.loc[t["track_id"] >= 0, "track_id"] = t.loc[t["track_id"] >= 0, "track_id"] + run_base
+    # Image boxes per track (for thumbnails and the Review screen), kept next to the run.
+    boxes_dir = ROOT / "data" / "zaragoza_universe" / "_work" / a.game_id / "boxes"
+    boxes_dir.mkdir(parents=True, exist_ok=True)
+    t[t["track_id"] >= 0][["frame_index", "video_time_ms", "track_id", "team", "x0", "y0", "x1", "y1", "conf"]] \
+        .to_parquet(boxes_dir / f"boxes_{run_base // 1000}.parquet", index=False)
     anchors = pd.read_parquet(gdir / "video_anchors.parquet")
     base = {"schema_version": SCHEMA_VERSION, "season": SEASON, "game_id": a.game_id}
     prov = f"zgz_tracker_{a.label}"

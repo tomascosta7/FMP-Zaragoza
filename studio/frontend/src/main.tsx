@@ -8,6 +8,7 @@ import NewGame from "./pages/NewGame";
 import Labelling from "./pages/Labelling";
 import Calibration from "./pages/Calibration";
 import Processing from "./pages/Processing";
+import Review from "./pages/Review";
 
 function App() {
   return (
@@ -33,6 +34,7 @@ function App() {
           <Route path="/label/:id" element={<Labelling />} />
           <Route path="/calibrate/:id" element={<Calibration />} />
           <Route path="/process/:id" element={<Processing />} />
+          <Route path="/review/:id" element={<Review />} />
         </Routes>
       </main>
     </BrowserRouter>

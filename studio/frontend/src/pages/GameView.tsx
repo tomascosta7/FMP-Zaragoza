@@ -167,7 +167,8 @@ export default function GameView() {
           <div style={{ display: "flex", gap: 8 }}>
             <Link className="btn ghost" to={`/label/${id}`}>Label frames</Link>
             <Link className="btn ghost" to={`/calibrate/${id}`}>Calibrate court</Link>
-            <Link className="btn" to={`/process/${id}`}>Process tracking</Link>
+            <Link className="btn ghost" to={`/process/${id}`}>Process tracking</Link>
+            <Link className="btn" to={`/review/${id}`}>Review players</Link>
           </div>
         </div>
       </div>
@@ -213,7 +214,7 @@ export default function GameView() {
               {layer === "live" && live?.players.map((p) => (
                 <g key={p.track_id}>
                   <circle cx={p.x} cy={p.y} r={0.42} fill={colourOf(p)} stroke="#fff" strokeWidth={0.08} />
-                  <CourtText x={p.x} y={p.y} size={0.36} color="#fff">{p.track_id}</CourtText>
+                  <CourtText x={p.x} y={p.y} size={0.36} color="#fff">{p.jersey ?? (p.role === "referee" ? "R" : "?")}</CourtText>
                 </g>
               ))}
               {layer === "shots" && shots.map((s) => {

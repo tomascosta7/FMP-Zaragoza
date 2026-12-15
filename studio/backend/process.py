@@ -66,8 +66,10 @@ def process(gid: str):
         [py, tc, "track", "--clip", str(video), "--out", str(run), "--no-render"],
         [py, str(SRC / "import_tracking.py"), gid, "--run", str(run), "--clip-start-s", "0",
          "--label", model_path.stem, "--fps", str(fps)],
+        [py, str(SRC / "identify_players.py"), gid, "--video", str(video)],
     ]
-    job = start_job(gid, steps, ROOT, ["Detecting players and ball", "Calibrating the court", "Tracking", "Saving to the universe"])
+    job = start_job(gid, steps, ROOT, ["Detecting players and ball", "Calibrating the court", "Tracking",
+                                       "Saving to the universe", "Identifying players"])
     job["range"] = [start_ms, end_ms]
     job["model"] = model_path.name
     return jsonify(job), 202

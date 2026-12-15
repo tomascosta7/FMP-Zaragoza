@@ -79,6 +79,7 @@ export type TrackPlayer = {
   x: number;
   y: number;
   speed: number | null;
+  jersey?: string | null;
   role: string;
 };
 
