@@ -31,6 +31,7 @@ from calibration import bp as calibration_bp  # noqa: E402
 from process import bp as process_bp  # noqa: E402
 from review import bp as review_bp  # noqa: E402
 from labelling import bp as labelling_bp  # noqa: E402
+from analysis import bp as analysis_bp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src" / "universe"
@@ -45,6 +46,7 @@ app.register_blueprint(labelling_bp)
 app.register_blueprint(calibration_bp)
 app.register_blueprint(process_bp)
 app.register_blueprint(review_bp)
+app.register_blueprint(analysis_bp)
 
 
 def clean(df: pd.DataFrame) -> list[dict]:

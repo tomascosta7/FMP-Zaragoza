@@ -1,0 +1,150 @@
+"""Team / player data for the analysis app (no UI code: used by the Flask API).
+
+Same logic as the former Streamlit app (app/core.py), cached with lru_cache instead of st.cache_data.
+"""
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+import pandas as pd
+
+from metrics import season_table
+from shots import add_court_coords
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPETITIONS = {  # label -> (data folder, calendar file, data source)
+    "LF Endesa": ("feb", "calendar_2026.csv", "FEB Livescore"),
+    "EuroLeague Women": ("fiba", "calendar.csv", "FIBA (fiba.basketball)"),
+}
+DEFAULT_TEAM = "CASADEMONT ZARAGOZA"
+
+
+def _data(comp: str) -> Path:
+    return ROOT / "data" / "processed" / COMPETITIONS[comp][0]
+
+
+def _stamp(comp: str) -> float:
+    """Changes when the processed data changes, so the caches refresh without a restart."""
+    p = _data(comp) / "possessions.csv"
+    return p.stat().st_mtime if p.exists() else 0.0
+
+
+def load(comp: str):
+    return _load(comp, _stamp(comp))
+
+
+@lru_cache(maxsize=4)
+def _load(comp: str, _stamp: float):
+    DATA = _data(comp)
+    cal_file = COMPETITIONS[comp][1]
+    games = pd.read_csv(DATA / "games.csv", dtype=str)
+    tg = pd.read_csv(DATA / "team_games.csv", dtype={"game_id": str})
+    poss = pd.read_csv(DATA / "possessions.csv", dtype={"game_id": str, "off_lineup": str, "def_lineup": str})
+    players = pd.read_csv(DATA / "players.csv", dtype={"license": str})
+    cal = pd.read_csv(DATA / cal_file, dtype={"game_id": str})
+    shots = pd.concat([pd.read_csv(f, dtype={"game_id": str}) for f in sorted(DATA.glob("*_shots.csv"))],
+                      ignore_index=True)
+    shots = add_court_coords(shots)
+    rounds = cal.set_index("game_id")["round"].to_dict()
+    tg["round"] = tg["game_id"].map(rounds)
+    shots["round"] = shots["game_id"].map(rounds)
+    players["number"] = players["license"].map(jersey_numbers(DATA))
+    return games, tg, poss, players, shots
+
+
+def jersey_numbers(DATA: Path) -> dict:
+    """Licence -> shirt number, from the FEB box scores (FIBA data has no numbers: initials only)."""
+    box = sorted(DATA.glob("*_boxscore.csv"))
+    if not box:
+        return {}
+    b = pd.concat([pd.read_csv(f, usecols=["id", "no"], dtype=str) for f in box]).dropna()
+    pbp = pd.concat([pd.read_csv(f, usecols=["idPlayer", "idLicense"], dtype=str)
+                     for f in sorted(DATA.glob("*_pbp.csv"))]).dropna().drop_duplicates()
+    m = pbp.merge(b.drop_duplicates(), left_on="idPlayer", right_on="id")
+    return m.groupby("idLicense")["no"].agg(lambda x: x.mode().iat[0]).to_dict()
+
+
+@lru_cache(maxsize=4)
+def _calendar(comp: str, _stamp: float) -> pd.DataFrame:
+    cal = pd.read_csv(_data(comp) / COMPETITIONS[comp][1], dtype=str)
+    cal["played"] = cal["played"].astype(str).str.lower() == "true"
+    cal["date"] = pd.to_datetime(cal["date"], errors="coerce")
+    return cal
+
+
+def load_calendar(comp: str) -> pd.DataFrame:
+    return _calendar(comp, _stamp(comp))
+
+
+def load_games(comp: str) -> pd.DataFrame:
+    return load(comp)[0]
+
+
+def norm(t) -> str:
+    return " ".join(str(t).upper().split())
+
+
+def standings(comp: str, team: str = DEFAULT_TEAM):
+    """League table from our own team-game data. EuroLeague Women: the team's regular-season group."""
+    tg = load(comp)[1]
+    t, title = tg, f"{comp} · regular season"
+    if comp == "EuroLeague Women":
+        g = load_games(comp)
+        g = g[g["round"].str.startswith("Regular Season")]
+        mine = g[(g["home"] == team) | (g["away"] == team)]
+        if not mine.empty:
+            grp = mine["group"].iloc[0]
+            t = tg[tg["game_id"].isin(g.loc[g["group"] == grp, "game_id"])]
+            title = f"EuroLeague Women · regular season · Group {grp}"
+    s = season_table(t)
+    agg = t.groupby("team").agg(pf=("pts", "sum"), pa=("opp_pts", "sum"))
+    form = (t.assign(_o=pd.to_numeric(t["round"], errors="coerce")).sort_values("_o")
+            .groupby("team")["win"].apply(lambda w: "".join("W" if x else "L" for x in w.tail(5))))
+    out = pd.DataFrame({"team": s.index, "G": s["G"], "W": s["W"], "L": s["L"]}, index=s.index)
+    out["win_pct"] = 100 * out["W"] / out["G"]
+    out["diff"] = (agg["pf"] - agg["pa"]) / out["G"]
+    out["net"] = s["Net"]
+    out["last5"] = form
+    out = out.sort_values(["win_pct", "diff"], ascending=False)
+    out.insert(0, "pos", range(1, len(out) + 1))
+    return out.reset_index(drop=True), title
+
+
+def next_games(comp: str, team: str = DEFAULT_TEAM, n: int = 4) -> pd.DataFrame:
+    cal = load_calendar(comp)
+    up = cal[~cal["played"] & ((cal["home"] == team) | (cal["away"] == team))].sort_values("date").head(n).copy()
+    up["home_game"] = up["home"] == team
+    up["opp"] = up["away"].where(up["home_game"], up["home"])
+    return up
+
+
+@lru_cache(maxsize=4)
+def _player_games(comp: str, _stamp: float) -> pd.DataFrame:
+    import player_stats
+    data = _data(comp)
+    f = data / "player_games.csv"
+    if not f.exists() or f.stat().st_mtime < (data / "possessions.csv").stat().st_mtime:
+        player_stats.build(COMPETITIONS[comp][0])
+    return pd.read_csv(f, dtype={"game_id": str, "license": str, "team_id": str})
+
+
+def load_player_games(comp: str) -> pd.DataFrame:
+    return _player_games(comp, _stamp(comp))
+
+
+@lru_cache(maxsize=4)
+def _player_table(comp: str, _stamp: float) -> pd.DataFrame:
+    import player_stats
+    _, tg, _, players, _ = load(comp)
+    sp = player_stats.season_players(load_player_games(comp))
+    names = players.drop_duplicates("license").set_index("license")
+    tid = tg.drop_duplicates("team_id").assign(team_id=lambda d: d["team_id"].astype(str)).set_index("team_id")["team"]
+    sp["player"] = sp["license"].map(names["player"])
+    sp["team"] = sp["team_id"].astype(str).map(tid)
+    sp["number"] = sp["license"].map(names["number"])
+    return sp.sort_values("min", ascending=False).drop_duplicates("license").reset_index(drop=True)
+
+
+def player_table(comp: str) -> pd.DataFrame:
+    return _player_table(comp, _stamp(comp))

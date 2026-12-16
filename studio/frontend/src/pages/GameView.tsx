@@ -146,7 +146,7 @@ export default function GameView() {
   return (
     <>
       <div className="row">
-        <Link to="/" className="sub" style={{ margin: 0 }}>← Games</Link>
+        <Link to="/studio" className="sub" style={{ margin: 0 }}>← Games</Link>
         <span className="sub" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
           <img src={`/api/competitions/${encodeURIComponent(g.competition)}/logo`} alt="" height={26} style={{ borderRadius: 4 }}
             onError={(e) => ((e.target as HTMLImageElement).style.display = "none")} />

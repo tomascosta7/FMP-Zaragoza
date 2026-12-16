@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
 import "./styles.css";
+import "./analysis.css";
+import TeamPage from "./pages/TeamPage";
 import Games from "./pages/Games";
 import GameView from "./pages/GameView";
 import NewGame from "./pages/NewGame";
@@ -16,20 +18,27 @@ function App() {
     <BrowserRouter>
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark">ZTS</span>
+          <img className="brand-crest" src="/api/analysis/crest?team=CASADEMONT%20ZARAGOZA" alt="" />
           <div>
-            <div className="brand-title">Zaragoza Tracking Studio</div>
-            <div className="brand-sub">Casademont Zaragoza · Women · 2026-27</div>
+            <div className="brand-title">Casademont Zaragoza · Match Analysis</div>
+            <div className="brand-sub">Women · 2026-27 · LF Endesa & EuroLeague Women</div>
           </div>
         </div>
         <nav>
-          <NavLink to="/" end>Games</NavLink>
+          <span className="nav-group">Analysis</span>
+          <NavLink to="/" end>Zaragoza</NavLink>
+          <NavLink to="/competitors">Competitors</NavLink>
+          <span className="nav-sep" />
+          <span className="nav-group">Tracking Studio</span>
+          <NavLink to="/studio">Games</NavLink>
           <NavLink to="/new">New game</NavLink>
         </nav>
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<Games />} />
+          <Route path="/" element={<TeamPage mode="home" />} />
+          <Route path="/competitors" element={<TeamPage mode="competitors" />} />
+          <Route path="/studio" element={<Games />} />
           <Route path="/games/:id" element={<GameView />} />
           <Route path="/new" element={<NewGame />} />
           <Route path="/label/:id" element={<Labelling />} />
