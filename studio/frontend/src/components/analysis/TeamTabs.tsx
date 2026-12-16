@@ -1,5 +1,6 @@
 // Analysis tabs of one team: profile, roster, game phases, shooting, lineups, game log.
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import Plot from "../Plot";
 import { getJSON, type Fig } from "../../analysisApi";
 import { BAD, Caption, GOOD, MUTED, Section, Segmented, Tabs } from "./Widgets";
@@ -43,7 +44,7 @@ function Roster({ q }: { q: Q }) {
     <>
       <div className="mx-grid">
         {data.players.map((p) => (
-          <div key={p.license} className="mx-card" style={{ ["--tc" as string]: data.color }}>
+          <Link key={p.license} to={`/player/${p.license}?comp=${encodeURIComponent(q.comp)}`} className="mx-link"><div className="mx-card" style={{ ["--tc" as string]: data.color }}>
             <span className="net" style={{ color: p.net === null ? MUTED : p.net >= 0 ? GOOD : BAD }}>
               {p.net === null ? "–" : `${p.net > 0 ? "+" : ""}${p.net.toFixed(1)}`}</span>
             <img className="ph" src={p.photo} alt={p.name} />
@@ -52,10 +53,10 @@ function Roster({ q }: { q: Q }) {
             <div className="bi">{p.bio || " "}</div>
             <div className="st"><span><b>{p.poss}</b>poss</span><span><b>{p.ortg?.toFixed(0) ?? "–"}</b>ORtg</span>
               <span><b>{p.drtg?.toFixed(0) ?? "–"}</b>DRtg</span></div>
-          </div>
+          </div></Link>
         ))}
       </div>
-      <Caption>{data.note.replace(" Click a player for her full profile.", "")} Player pages come next.</Caption>
+      <Caption>{data.note}</Caption>
     </>
   );
 }
@@ -167,7 +168,7 @@ function Lineups({ q }: { q: Q }) {
         <Section title="Best units" sub="top 3 by net rating" />
         {data.best!.map((u) => (
           <div key={u.lineup} className="mx-unit">
-            <div className="faces">{u.players.map((p) => <a key={p.license}><img src={p.photo} alt="" /></a>)}</div>
+            <div className="faces">{u.players.map((p) => <Link key={p.license} to={`/player/${p.license}?comp=${encodeURIComponent(q.comp)}`}><img src={p.photo} alt="" /></Link>)}</div>
             <div className="txt">{u.lineup}<br /><span style={{ color: "#6B7280" }}>{u.poss} poss · ORtg {u.ortg.toFixed(1)} · DRtg {u.drtg.toFixed(1)}</span></div>
             <div className="net" style={{ color: u.net >= 0 ? "#047857" : "#B91C1C" }}>{u.net > 0 ? "+" : ""}{u.net.toFixed(1)}</div>
           </div>))}

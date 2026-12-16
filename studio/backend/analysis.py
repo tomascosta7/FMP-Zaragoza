@@ -426,3 +426,225 @@ def tab_gamelog():
                  gl["game_id"], gl["round"], gl["home"], gl["opp"], gl["win"], gl["pts"], gl["opp_pts"], gl["label"],
                  gl["poss"], gl["ortg"], gl["drtg"], gl["net"], gl["efg"], gl["tov_pct"], gl["orb_pct"], gl["ftr"])]
     return jsonify({"fig": fig_json(fig), "games": games})
+
+
+# ---------------------------------------------------------------- player page
+@bp.get("/api/analysis/player")
+def player_page():
+    """Full profile of one player (ported from the Streamlit player page)."""
+    import numpy as np
+    comp = comp_arg()
+    _, tg, poss, players, shots = td.load(comp)
+    pt = td.player_table(comp)
+    pg = td.load_player_games(comp)
+    ref = pt[pt["qualified"]]
+    pid = request.args.get("lic", "")
+    if pid not in set(pt["license"]):
+        z = pt[pt["team"] == td.DEFAULT_TEAM]
+        pid = (z if not z.empty else pt)["license"].iloc[0]
+    p = pt[pt["license"] == pid].iloc[0]
+    team, name, home = p["team"], media.short_name(p["player"]), p["team"] == td.DEFAULT_TEAM
+    color = ui.RED if home else media.team_color(team)
+    number = p["number"] if isinstance(p["number"], str) else None
+    mates = pt[pt["team"] == team]
+
+    def pctl(col, higher=True, min_col=None, min_val=0.0):
+        r = ref if min_col is None else ref[ref[min_col] >= min_val]
+        v = p[col]
+        if pd.isna(v) or r[col].dropna().empty or (min_col and p[min_col] < min_val):
+            return None
+        vals = r[col].dropna()
+        share = (vals < v).mean() + .5 * (vals == v).mean()
+        return float(100 * (share if higher else 1 - share))
+
+    def rank(col, higher=True):
+        if not p["qualified"] or pd.isna(p[col]):
+            return None
+        return int((ref[col] > p[col]).sum() + 1) if higher else int((ref[col] < p[col]).sum() + 1)
+
+    f1 = lambda v: "–" if pd.isna(v) else f"{v:.1f}"  # noqa: E731
+    pc = lambda v: "–" if pd.isna(v) else f"{100 * v:.1f}%"  # noqa: E731
+
+    b = player_bio.bio_by_license(pid) or {}
+    dash = "–"
+    age = (f"{b['age']}" + (f" (born {b['birth_year']})" if b.get("birth_year") and not b.get("birth_date") else "")
+           if b.get("age") else dash)
+    bio = [("Position", b.get("position_name") or dash), ("Height", f"{b['height_cm']} cm" if b.get("height_cm") else dash),
+           ("Age", age), ("Nationality", b.get("nationality") or dash)]
+    if b.get("weight_kg"):
+        bio.insert(2, ("Weight", f"{b['weight_kg']} kg"))
+
+    mine = pg[(pg["license"] == pid) & (pg["min"] > 0)].merge(
+        tg[["game_id", "team", "opp", "home", "win", "pts", "opp_pts", "round"]].rename(
+            columns={"pts": "team_pts", "home": "at_home"}), on="game_id", how="left")
+    mine = mine[mine["team"] == team].copy()
+    mine["_r"] = pd.to_numeric(mine["round"], errors="coerce")
+    mine = mine.sort_values("_r")
+    mine["reb"] = mine["oreb"] + mine["dreb"]
+    mine["ts"] = mine["pts"] / (2 * (mine["fga"] + .44 * mine["fta"])).replace(0, np.nan)
+    sp = lambda s, k=1: [None if pd.isna(v) else round(float(v) * k, 3) for v in s.rolling(3, 1).mean()]  # noqa: E731
+    n_ref = len(ref)
+    kpis = [dict(label="Points", value=f1(p["pts_pg"]), rank=rank("pts_pg"), spark=sp(mine["pts"])),
+            dict(label="Rebounds", value=f1(p["reb_pg"]), rank=rank("reb_pg"), spark=sp(mine["reb"])),
+            dict(label="Assists", value=f1(p["ast_pg"]), rank=rank("ast_pg"), spark=sp(mine["ast"])),
+            dict(label="TS%", value=pc(p["ts"]), rank=rank("ts"), spark=sp(mine["ts"], 100)),
+            dict(label="Usage", value=pc(p["usg"]), rank=rank("usg"), spark=[]),
+            dict(label="Net on", value=f"{p['on_net']:+.1f}", rank=rank("on_net"), spark=sp(mine["plus_minus"]))]
+
+    # radar + stat table
+    axes = {"Scoring": [pctl("pts_p40"), pctl("ts")],
+            "Shooting": [pctl("fg3_pct", True, "fg3a", 15), pctl("fg3a_p40")],
+            "Playmaking": [pctl("ast_p40"), pctl("ast_pct")],
+            "Rebounding": [pctl("oreb_p40"), pctl("dreb_p40")],
+            "Defense": [pctl("stl_p40"), pctl("blk_p40"), pctl("on_drtg", False)],
+            "Ball security": [pctl("tov_pct", False)]}
+    vals = [float(np.nanmean([x for x in v if x is not None])) if any(x is not None for x in v) else 0 for v in axes.values()]
+    cats = list(axes) + [list(axes)[0]]
+    rgba = f"rgba({int(color[1:3], 16)},{int(color[3:5], 16)},{int(color[5:7], 16)},0.22)"
+    rad = go.Figure()
+    rad.add_trace(go.Scatterpolar(r=[50] * len(cats), theta=cats, mode="lines", name="League median",
+                                  line=dict(color=C_LEAGUE, dash="dot", width=1.5), hoverinfo="skip"))
+    rad.add_trace(go.Scatterpolar(r=vals + [vals[0]], theta=cats, fill="toself", name=name, fillcolor=rgba,
+                                  line=dict(color=color, width=2.5), marker=dict(size=7),
+                                  hovertemplate="%{theta}: %{r:.0f}<extra></extra>"))
+    rad.update_layout(height=470, margin=dict(l=90, r=90, t=40, b=30), legend=dict(orientation="h", y=-0.05, x=.5, xanchor="center"),
+                      polar=dict(bgcolor="rgba(0,0,0,0)",
+                                 radialaxis=dict(range=[0, 100], tickvals=[25, 50, 75, 100], gridcolor="#EAE3E0",
+                                                 tickfont=dict(size=10, color=ui.MUTED), angle=90),
+                                 angularaxis=dict(gridcolor="#EAE3E0", tickfont=dict(size=13, color=ui.INK))))
+    groups = [
+        ("Scoring", [("Points", f1(p["pts_pg"]), f1(p["pts_p40"]), pctl("pts_p40")),
+                     ("2P%", f"{int(p['fgm'] - p['fg3m'])}/{int(p['fga'] - p['fg3a'])}", pc(p["fg2_pct"]), pctl("fg2_pct", True, "fga", 30)),
+                     ("3P%", f"{int(p['fg3m'])}/{int(p['fg3a'])}", pc(p["fg3_pct"]), pctl("fg3_pct", True, "fg3a", 15)),
+                     ("FT%", f"{int(p['ftm'])}/{int(p['fta'])}", pc(p["ft_pct"]), pctl("ft_pct", True, "fta", 10)),
+                     ("eFG%", "", pc(p["efg"]), pctl("efg")), ("TS%", "", pc(p["ts"]), pctl("ts"))]),
+        ("Playmaking", [("Assists", f1(p["ast_pg"]), f1(p["ast_p40"]), pctl("ast_p40")),
+                        ("AST%", "", pc(p["ast_pct"]), pctl("ast_pct")),
+                        ("Turnovers", f1(p["tov_pg"]), f1(p["tov_p40"]), pctl("tov_p40", False)),
+                        ("TOV%", "", pc(p["tov_pct"]), pctl("tov_pct", False))]),
+        ("Rebounding", [("Offensive", f1(p["oreb_pg"]), f1(p["oreb_p40"]), pctl("oreb_p40")),
+                        ("Defensive", f1(p["dreb_pg"]), f1(p["dreb_p40"]), pctl("dreb_p40")),
+                        ("Total", f1(p["reb_pg"]), f1(p["reb_p40"]), pctl("reb_p40"))]),
+        ("Defense & usage", [("Steals", f1(p["stl_pg"]), f1(p["stl_p40"]), pctl("stl_p40")),
+                             ("Blocks", f1(p["blk_pg"]), f1(p["blk_p40"]), pctl("blk_p40")),
+                             ("Fouls", f1(p["pf_pg"]), f1(p["pf_p40"]), pctl("pf_p40", False)),
+                             ("Usage", "", pc(p["usg"]), pctl("usg")),
+                             ("3PA rate", "", pc(p["three_rate"]), pctl("three_rate")),
+                             ("FT rate", "", pc(p["ft_rate"]), pctl("ft_rate"))])]
+
+    # shooting
+    s = shots[(shots["player_name"] == p["player"]) & (shots["team_name"] == team)]
+    court = go.Figure()
+    for made, col, lab, sym in [(0, C_MISS, "Missed", "circle-open"), (1, color, "Made", "circle")]:
+        d = s[s["made"] == made]
+        court.add_trace(go.Scattergl(x=d["cx"], y=d["cy"], mode="markers", name=lab,
+                                     marker=dict(color=col, size=9, symbol=sym, line=dict(width=1, color="white" if made else col)),
+                                     customdata=d[["zone", "dist_m"]].round(1),
+                                     hovertemplate="%{customdata[0]} · %{customdata[1]} m<extra>" + lab + "</extra>"))
+    court.update_layout(shapes=plotly_court_shapes("#B89F86", 1.6), height=520, plot_bgcolor="#F7EEE2",
+                        margin=dict(l=0, r=0, t=30, b=0), legend=dict(orientation="h", y=1.05, x=0),
+                        xaxis=dict(range=[-0.3, WIDTH + 0.3], visible=False),
+                        yaxis=dict(range=[-0.3, HALF + 0.3], visible=False, scaleanchor="x"))
+    zt, lt = zone_table(s), zone_table(shots)
+    zb = go.Figure()
+    zb.add_trace(go.Bar(y=ZONES, x=zt["pps"], orientation="h", name=name, marker=dict(color=color, cornerradius=5),
+                        customdata=zt[["share", "fg_pct", "fga"]], text=[f"{v:.2f}" if pd.notna(v) else "" for v in zt["pps"]],
+                        textposition="outside",
+                        hovertemplate="<b>%{y}</b><br>%{x:.2f} pts/shot · FG %{customdata[1]:.1%}"
+                                      "<br>%{customdata[0]:.0%} of her shots (%{customdata[2]} FGA)<extra></extra>"))
+    zb.add_trace(go.Bar(y=ZONES, x=lt["pps"], orientation="h", name="League", marker=dict(color=C_LEAGUE, cornerradius=5),
+                        hovertemplate="<b>%{y}</b><br>League %{x:.2f} pts/shot<extra></extra>"))
+    zb.update_layout(barmode="group", height=300, title="Points per shot by zone", margin=dict(l=10, r=30, t=60, b=30),
+                     legend=dict(orientation="h", y=1.14, x=0), yaxis=dict(autorange="reversed"))
+    share = 100 * zt["share"].fillna(0)
+    mix = go.Figure(go.Bar(x=ZONES, y=share, marker=dict(color=color, cornerradius=5),
+                           text=[f"{v:.0f}%" for v in share], textposition="outside",
+                           hovertemplate="%{x}: %{y:.0f}% of her shots<extra></extra>"))
+    mix.add_trace(go.Scatter(x=ZONES, y=100 * lt["share"], mode="markers", name="League",
+                             marker=dict(color=C_LEAGUE, size=11, symbol="line-ew-open", line=dict(width=3)),
+                             hovertemplate="League %{y:.0f}%<extra></extra>"))
+    mix.update_layout(height=230, title="Shot diet", showlegend=False, margin=dict(l=10, r=10, t=50, b=30),
+                      yaxis=dict(ticksuffix="%", rangemode="tozero"))
+
+    # game log
+    mine["lbl"] = [f"R{r} {'vs' if h else '@'} {title(o)}" for r, h, o in zip(mine["round"], mine["at_home"], mine["opp"])]
+    gl = go.Figure()
+    gl.add_trace(go.Bar(x=mine["lbl"], y=mine["pts"], name="Points",
+                        marker=dict(color=[color if w else "#D9CDD0" for w in mine["win"]], cornerradius=5),
+                        text=mine["pts"].astype(int), textposition="outside",
+                        customdata=mine[["min", "reb", "ast", "team_pts", "opp_pts"]],
+                        hovertemplate="<b>%{x}</b><br>%{y} pts · %{customdata[1]} reb · %{customdata[2]} ast<br>"
+                                      "%{customdata[0]:.0f} min · final %{customdata[3]}-%{customdata[4]}<extra></extra>"))
+    gl.add_trace(go.Scatter(x=mine["lbl"], y=mine["plus_minus"], name="+/- on court", yaxis="y2", mode="lines+markers",
+                            line=dict(color=ui.MAROON, width=2), marker=dict(size=7), hovertemplate="+/- %{y:+d}<extra></extra>"))
+    gl.update_layout(height=360, margin=dict(l=10, r=10, t=30, b=10), legend=dict(orientation="h", y=1.12, x=0),
+                     xaxis=dict(showticklabels=False), yaxis=dict(title="Points", rangemode="tozero"),
+                     yaxis2=dict(title="+/-", overlaying="y", side="right", showgrid=False, zeroline=True,
+                                 tickformat="+.0f", zerolinecolor="#D6CCC8"))
+    log = [{"game": lbl, "result": f"{'W' if w else 'L'} {int(a)}-{int(bb)}", "min": int(round(m)), "pts": int(pts),
+            "reb": int(rb), "ast": int(asst), "stl": int(st), "blk": int(bk), "tov": int(tv),
+            "fg": f"{int(fm)}/{int(fa)}", "fg3": f"{int(tm)}/{int(ta)}", "ft": f"{int(ftm)}/{int(fta)}", "pm": int(pm)}
+           for lbl, w, a, bb, m, pts, rb, asst, st, bk, tv, fm, fa, tm, ta, ftm, fta, pm in zip(
+               mine["lbl"], mine["win"], mine["team_pts"], mine["opp_pts"], mine["min"], mine["pts"], mine["reb"],
+               mine["ast"], mine["stl"], mine["blk"], mine["tov"], mine["fgm"], mine["fga"], mine["fg3m"], mine["fg3a"],
+               mine["ftm"], mine["fta"], mine["plus_minus"])][::-1]
+
+    # on / off and partners
+    tp = poss[((poss["off_team"] == team) | (poss["def_team"] == team)) & poss["game_id"].isin(mine["game_id"])]
+    lu = pd.Series(np.where(tp["off_team"] == team, tp["off_lineup"], tp["def_lineup"]), index=tp.index).astype(str)
+    on_mask = lu.str.split("-").apply(lambda x: pid in x)
+
+    def ratings(d):
+        o, df_ = d[d["off_team"] == team], d[d["def_team"] == team]
+        ortg = 100 * o["pts"].sum() / max(len(o), 1)
+        drtg = 100 * df_["pts"].sum() / max(len(df_), 1)
+        return {"ORtg": round(ortg, 1), "DRtg": round(drtg, 1), "Net": round(ortg - drtg, 1), "poss": int(len(d))}
+
+    together, lu_on = tp[on_mask], lu[on_mask].str.split("-")
+    partners = []
+    names = mates.set_index("license")["player"]
+    for mate in mates["license"]:
+        if mate == pid:
+            continue
+        d = together[lu_on.apply(lambda x: mate in x)]
+        if len(d) >= 60:
+            partners.append({"license": mate, "name": media.short_name(names[mate]), "photo": photo_url(mate, comp),
+                             "poss": int(len(d)), "net": ratings(d)["Net"]})
+    partners = sorted(partners, key=lambda r: -r["net"])[:5]
+
+    cols = {"Offensive transition": "pts_transition", "Organized attack": "pts_organized", "Set pieces": "pts_set_pieces"}
+    her = np.array([p[c] for c in cols.values()], dtype=float)
+    lg = np.array([ref[c].sum() for c in cols.values()], dtype=float)
+    ph = go.Figure()
+    ph.add_trace(go.Bar(x=list(cols), y=100 * her / max(her.sum(), 1), name=name, marker=dict(color=color, cornerradius=5),
+                        text=[f"{v:.0f}%" for v in 100 * her / max(her.sum(), 1)], textposition="outside",
+                        customdata=her / max(p["gp"], 1),
+                        hovertemplate="%{x}<br>%{y:.0f}% of her points · %{customdata:.1f} per game<extra></extra>"))
+    ph.add_trace(go.Bar(x=list(cols), y=100 * lg / lg.sum(), name="League players", marker=dict(color=C_LEAGUE, cornerradius=5),
+                        text=[f"{v:.0f}%" for v in 100 * lg / lg.sum()], textposition="outside"))
+    ph.update_layout(height=330, barmode="group", margin=dict(l=10, r=10, t=30, b=10),
+                     legend=dict(orientation="h", y=1.12, x=0), yaxis=dict(ticksuffix="%", rangemode="tozero"))
+
+    q_txt = (f"rank among the {n_ref} {comp} players with ≥ 10 min and ≥ 3 games" if p["qualified"]
+             else "not ranked: under 10 minutes per game or fewer than 3 games")
+    note = ("Minutes and individual stats are computed from the FEB play-by-play (checked against the official box "
+            "score: points, rebounds and assists match in 99.9% of player-games, minutes within 1 min in 97%)."
+            if comp == "LF Endesa" else
+            "Minutes and individual stats are computed from the FIBA play-by-play and substitutions; they may differ "
+            "slightly from the official box score.")
+    return jsonify({
+        "license": pid, "name": name, "full_name": b.get("full_name") or "", "number": number, "team": team,
+        "team_name": title(team), "crest": crest_url(team), "home": bool(home), "color": color,
+        "comp_logo": f"/api/analysis/complogo?comp={comp}", "photo": photo_url(pid, comp),
+        "chips": [{"label": "Games", "value": f"{int(p['gp'])}"}, {"label": "Minutes", "value": f"{p['min_pg']:.1f}"},
+                  {"label": "+/- per game", "value": f"{p['pm_pg']:+.1f}"}],
+        "bio": [{"label": k, "value": v} for k, v in bio],
+        "kpis": kpis, "n_ref": n_ref, "kpi_note": f"Per game · {q_txt} · line = 3-game rolling trend",
+        "radar": fig_json(rad), "groups": [{"title": t, "rows": [list(r) for r in rows]} for t, rows in groups],
+        "court": fig_json(court), "zones": fig_json(zb), "mix": fig_json(mix),
+        "shot_summary": f"{len(s)} attempts · FG {s['made'].mean() if len(s) else 0:.1%} · "
+                        f"{s['pts'].sum() / max(len(s), 1):.2f} points per shot",
+        "gamelog_fig": fig_json(gl), "gamelog": log,
+        "on": ratings(tp[on_mask]), "off": ratings(tp[~on_mask]), "partners": partners, "phases": fig_json(ph),
+        "mates": [{"license": l, "name": media.short_name(n)} for l, n in zip(mates["license"], mates["player"])],
+        "note": note})

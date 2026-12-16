@@ -236,3 +236,5 @@ button.mx-chip.on { border-color: var(--red); background: #F7E3E6; color: var(--
 .zb-ctx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .zb-ctx-val { font-family: 'Barlow Condensed', Inter, sans-serif; font-weight: 700; font-size: 2rem; margin: 4px 0; }
 @media (max-width: 1000px) { .zb-homegrid, .zb-two, .zb-ctx { grid-template-columns: 1fr; } .zb-gfilter { margin-left: 0; } }
+.zb-pagebar .zb-back { margin: 0; }
+.zb-stats td.pc { min-width: 180px; }

@@ -4,6 +4,7 @@ import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
 import "./styles.css";
 import "./analysis.css";
 import TeamPage from "./pages/TeamPage";
+import PlayerPage from "./pages/PlayerPage";
 import Games from "./pages/Games";
 import GameView from "./pages/GameView";
 import NewGame from "./pages/NewGame";
@@ -38,6 +39,7 @@ function App() {
         <Routes>
           <Route path="/" element={<TeamPage mode="home" />} />
           <Route path="/competitors" element={<TeamPage mode="competitors" />} />
+          <Route path="/player/:lic" element={<PlayerPage />} />
           <Route path="/studio" element={<Games />} />
           <Route path="/games/:id" element={<GameView />} />
           <Route path="/new" element={<NewGame />} />

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Match Analysis Tool for Casademont Zaragoza Women – First Submission</title>
+<style>
+@page { size: A4; margin: 2.54cm; }
+:root { --maroon:#4A152E; --red:#C8102E; --soft:#F7E9EC; --line:#E3D6D9; --muted:#6E6266; }
+html { font-family: "Liberation Serif", "Times New Roman", Times, serif; font-size: 12pt; color: #111; }
+body { margin: 0; line-height: 2; }
+p { margin: 0; text-indent: 0.5in; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+li { text-align: justify; hyphens: auto; }
+p.noindent, .note, .tbl-title, .fig-title, .label { text-indent: 0; }
+h1, h2, h3 { font-size: 12pt; margin: 0; line-height: 2; color: var(--maroon); }
+h1 { text-align: center; font-weight: bold; font-size: 13pt; letter-spacing: .2px; }
+h1:after { content: ""; display: block; width: 46px; height: 2.5px; background: var(--red); margin: -2px auto 6px; border-radius: 2px; }
+h2 { font-weight: bold; padding-left: 9px; border-left: 3.5px solid var(--red); line-height: 1.5; margin: 10px 0 4px; }
+h3 { font-weight: bold; font-style: italic; }
+h1, h2, h3, .label, .tbl-title, .fig-title { break-after: avoid; page-break-after: avoid; }
+.page-break { break-before: page; }
+
+/* title page */
+.cover { height: 24.6cm; display: flex; flex-direction: column; position: relative; }
+.logos { display: flex; justify-content: space-between; align-items: center; height: 2.6cm; }
+.logos img { max-height: 2.6cm; object-fit: contain; } .logos img.ue { height: 1.9cm; max-width: 10.5cm; } .logos img.zgz { height: 2.6cm; }
+.logos .slot { width: 6cm; height: 2.2cm; }
+.rule { height: 4px; background: linear-gradient(90deg, var(--maroon), var(--red)); border-radius: 2px; margin: 0.5cm 0 0; }
+.cover .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.cover p { text-indent: 0; text-align: center; }
+.kicker { font-size: 10.5pt; letter-spacing: 2.5px; text-transform: uppercase; color: var(--red); font-weight: bold; line-height: 1.6; }
+.ctitle { font-size: 21pt; font-weight: bold; color: var(--maroon); line-height: 1.25; margin: 0.45cm 0 0.3cm; }
+.csub { font-size: 13pt; font-style: italic; color: #333; line-height: 1.5; }
+.cmeta { margin-top: 1.4cm; line-height: 1.9; }
+.cmeta b { color: var(--maroon); }
+.cbox { border-top: 1px solid var(--line); padding-top: 0.35cm; display: flex; justify-content: space-between; font-size: 10.5pt; color: var(--muted); line-height: 1.5; }
+.cbox b { color: var(--maroon); display: block; font-size: 11pt; }
+
+.abstract p { text-indent: 0; }
+.keywords { text-indent: 0.5in !important; }
+ul.apa, ol.apa { margin: 0; padding-left: 0.5in; }
+ul.apa li, ol.apa li { padding-left: 0.1in; }
+ul.apa li::marker, ol.apa li::marker { color: var(--red); font-weight: bold; }
+.label { font-weight: bold; margin-top: 0.6em; color: var(--maroon); }
+.tbl-title, .fig-title { font-style: italic; }
+table.apa { border-collapse: collapse; width: 100%; line-height: 1.3; font-size: 10.5pt; margin: 4px 0 2px; }
+table.apa th, table.apa td { padding: 5px 7px; vertical-align: top; text-align: left; }
+table.apa thead th { background: var(--maroon); color: #fff; font-weight: bold; border: 0; }
+table.apa tbody td { border-bottom: 1px solid var(--line); }
+table.apa tbody tr:nth-child(even) td { background: #FBF6F7; }
+table.apa tbody tr:last-child td { border-bottom: 2px solid var(--maroon); }
+table.apa td.num, table.apa th.num { text-align: center; }
+table.apa tr { break-inside: avoid; }
+.note { line-height: 1.6; font-size: 10.5pt; margin: 4px 0 8px; text-align: justify; color: #333; }
+figure { margin: 0.2em 0 0; break-inside: avoid; }
+figure img { width: 100%; display: block; border-radius: 6px; box-shadow: 0 1px 6px rgba(74,21,46,.25); border: 1px solid var(--line); }
+figure.svg img { box-shadow: none; border: 0; }
+figure img.w75 { width: 74%; margin: 0 auto; } figure img.w85 { width: 84%; margin: 0 auto; }
+.block { break-inside: avoid; }
+.stats { display: flex; gap: 10px; margin: 8px 0 6px; break-inside: avoid; }
+.stats div { flex: 1; background: var(--soft); border-top: 3px solid var(--red); border-radius: 4px; padding: 6px 8px; line-height: 1.25; text-align: center; }
+.stats b { display: block; font-size: 17pt; color: var(--maroon); }
+.stats span { font-size: 9.5pt; color: var(--muted); }
+.refs p { padding-left: 0.5in; text-indent: -0.5in; text-align: left; overflow-wrap: anywhere; hyphens: none; }
+a { color: #000; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- ============================ TITLE PAGE ============================ -->
+<section class="cover">
+  <div class="logos">
+    <img class="ue" src="ue.png" alt="Escuela Universitaria Real Madrid – Universidad Europea">
+    <img class="zgz" src="zgz.png" alt="Casademont Zaragoza">
+  </div>
+  <div class="rule"></div>
+  <div class="mid">
+    <p class="kicker">Final Master's Project · First Submission</p>
+    <p class="ctitle">Match Analysis Tool for Casademont Zaragoza Women</p>
+    <p class="csub">Event Data and Own Player Tracking From Broadcast Video<br>for the 2026–27 Liga Femenina Endesa and EuroLeague Women</p>
+    <div class="cmeta">
+      <p><b>Tomás Costa</b></p>
+      <p>Escuela Universitaria Real Madrid – Universidad Europea</p>
+      <p>Master in Sports Analytics: Final Master's Project</p>
+      <p>December 18, 2026</p>
+    </div>
+  </div>
+  <div class="cbox"><div><b>Club</b>Casademont Zaragoza (Women)</div><div><b>Competitions</b>LF Endesa · EuroLeague Women</div><div><b>Season</b>2026–27</div></div>
+</section>
+
+<!-- ============================ ABSTRACT ============================ -->
+<section class="page-break abstract">
+  <h1>Abstract</h1>
+  <p>In this project I build a match analysis web application for the coaching staff of Casademont Zaragoza Women in the 2026–27 Liga Femenina Endesa (LF Endesa) and EuroLeague Women. For any opponent, the tool produces an automated pre-game report and, after the game, a post-game report of the same fixture, organised by the five phases of play. It rests on two layers of data. Event data covers every team in both competitions: play-by-play, shot locations and actions tagged from video. Player and ball tracking, extracted from broadcast video with a computer vision method I am creating for this project, adds what event data cannot show: pick-and-roll coverage recognition, defensive and spacing metrics, and physical load. No open source offers tracking data for women's basketball today. I add a player profile layer (height, position, age) that puts every metric in context, and every number in the application is linked to the video behind it. At the time of this submission, I have collected and validated all games of both competitions (150 games, 22,342 possessions), my application already shows team, competitor and player pages with real data, and my first detector, trained on Zaragoza's own broadcast frames, finds the ball in 59% of the frames of a test clip, against 5% for a generic model.</p>
+  <p class="keywords"><i>Keywords:</i> basketball analytics, women's basketball, match analysis, player tracking, computer vision</p>
+</section>
+
+<!-- ============================ INTRODUCTION ============================ -->
+<section class="page-break">
+  <h1>Match Analysis Tool for Casademont Zaragoza Women</h1>
+  <p>Advanced analytics and player tracking are now standard in the NBA and in men's European leagues, but no open tracking data exists for women's leagues, and published match analysis work on women's teams is scarce. This Final Master's Project (FMP) follows the match analysis route and addresses that gap for one club: Casademont Zaragoza Women. The aim is a complete, data-driven tool that the coaching staff can use every week, and the main result is a sports decision argued with data, method and context, not only a dashboard.</p>
+
+  <h2>Club and Context</h2>
+  <p>The women's team of Basket Zaragoza 2002 entered the Liga Femenina in 2020 and became a national contender within three seasons. It won the Copa de la Reina in 2023, debuted in the EuroLeague Women in 2023–24 and completed the best season in its history in 2025–26: Spanish Supercup champions against Valencia Basket (Flashscore, n.d.), first place in the regular season with 27 wins and 3 losses, league runners-up and bronze medallists at their first EuroLeague Women Final Six. The City Council reports average crowds of more than 5,000 spectators at the Pabellón Príncipe Felipe (Ayuntamiento de Zaragoza, 2026).</p>
+  <p>In 2026–27 the team coached by Carlos Cantero is again at the top of both competitions (Artículo14, 2026). After 12 rounds of the LF Endesa it has 11 wins and 1 loss, the only defeat being 91–97 at Azulmarino Mallorca Palma, and it finished the EuroLeague Women first phase 6–0. The season has a clear target: Zaragoza hosts the EuroLeague Women Final Six at the Pabellón Príncipe Felipe from April 14 to 18, 2027, the third consecutive edition in the city (FIBA, 2026a, 2026b). Zaragoza also hosts the 2027 Copa de la Reina (Ayuntamiento de Zaragoza, 2024). Two competitions at this level mean more opponents to prepare, more travel and less time between games for the staff.</p>
+
+  <h2>The Club's Need</h2>
+  <p>The coaching staff needs to prepare every opponent and review every game quickly, with evidence rather than impressions. In a typical week this means three questions: before the game, how the next opponent plays in each phase, who its key players are and which plan gives Zaragoza the best chance; after the game, whether the plan worked, where the game turned and why; and across the season, which trends in Zaragoza's own play should shape training priorities. Without a dedicated tool, these answers depend on hours of video and box scores and leave no structured record from week to week.</p>
+
+  <h2>Objectives</h2>
+  <p>The main objective is a web application that generates the pre-game report (opponent game model, SWOT, key players and matchups, game plan) and the post-game report (plan against reality, SWOT, adjustments, training priorities) for any Zaragoza fixture in both competitions. The secondary objectives are:</p>
+  <ul class="apa">
+    <li>cover every LF Endesa team and every EuroLeague Women opponent of Zaragoza, not a single game;</li>
+    <li>define key performance indicators (KPIs) for each of the five phases of play and validate them against the official box score;</li>
+    <li>build player and ball tracking from broadcast video and turn it into tracking-based modules (pick-and-roll coverage, hidden defence, spacing and gravity, physical load);</li>
+    <li>build a player profile database and use it to adjust metrics for size and position;</li>
+    <li>integrate the game video in the application, linked to every event and metric;</li>
+    <li>set benchmarks for women's basketball by position, from LF Endesa and EuroLeague Women data only; and</li>
+    <li>hand the finished tool to Casademont Zaragoza at the end of the season.</li>
+  </ul>
+  <p>Stretch objectives are an AI scouting assistant that answers staff questions in plain language with numbers and clips, playing roles derived from tracking and compared with each player's listed position, and validation of the reports with a coaching staff.</p>
+
+  <h2>Scope</h2>
+  <p>The tool covers the five phases of play adapted to basketball (Table 1). Across phases it also uses the Four Factors, offensive and defensive rating, expected points per shot and lineup ratings (Kubatko et al., 2007; Oliver, 2004). Possessions follow the definition of Oliver (2004) as summarised by NBAstuffer (n.d.).</p>
+
+  <div>
+  <p class="label">Table 1</p>
+  <p class="tbl-title">Five Phases of Play in Basketball and Example KPIs</p>
+  <table class="apa">
+    <thead><tr><th style="width:22%">Phase</th><th style="width:38%">In basketball</th><th>Example KPIs</th></tr></thead>
+    <tbody>
+      <tr><td>Organised attack</td><td>Half-court offence: pick and roll, spacing, shot selection</td><td>Points per possession, eFG%, play-type frequency and efficiency, shot zones</td></tr>
+      <tr><td>Organised defence</td><td>Half-court defence: rim protection, pick-and-roll coverage</td><td>Opponent points per possession, opponent shot zones, coverage type and efficiency</td></tr>
+      <tr><td>Offensive transition</td><td>Fast break after a defensive rebound or steal</td><td>Transition frequency, points per transition possession, time to first shot</td></tr>
+      <tr><td>Defensive transition</td><td>Getting back after a turnover or missed shot</td><td>Opponent transition points, points off turnovers</td></tr>
+      <tr><td>Set pieces</td><td>After timeouts (ATO), sideline and baseline inbounds, end of quarter</td><td>Points per set play, efficiency by play</td></tr>
+    </tbody>
+  </table>
+  <p class="note"><i>Note.</i> eFG% = effective field-goal percentage.</p>
+  </div>
+
+  <h3>Differentiating Modules and Delivery Levels</h3>
+  <p>Nine modules go beyond the standard report (Table 2). Each belongs to one of three delivery levels: Level 1 by the second submission (February 26, 2027), Level 2 by April and Level 3 by the final submission.</p>
+
+  <div>
+  <p class="label">Table 2</p>
+  <p class="tbl-title">Differentiating Modules, Data and Delivery Level</p>
+  <table class="apa">
+    <thead><tr><th style="width:24%">Module</th><th style="width:44%">What it gives the staff</th><th style="width:22%">Data</th><th class="num">Level</th></tr></thead>
+    <tbody>
+      <tr><td>Video integration</td><td>Every event and metric opens the clips behind it at the exact game time</td><td>Play-by-play, video</td><td class="num">1</td></tr>
+      <tr><td>Women's benchmarks</td><td>Percentiles by position built only from LF Endesa and EuroLeague Women players</td><td>Event data, profiles</td><td class="num">1</td></tr>
+      <tr><td>Pick-and-roll coverage</td><td>Classifies every ball screen (drop, switch, hedge, ICE, blitz) with its points per possession; flags size mismatches after switches</td><td>Tracking, heights</td><td class="num">1–2</td></tr>
+      <tr><td>Hidden defence</td><td>Closeout distance and time, pressure on the shooter adjusted for height, late help rotations</td><td>Tracking, heights</td><td class="num">2</td></tr>
+      <tr><td>Spacing and gravity</td><td>Floor area occupied per possession; defenders drawn by each player</td><td>Tracking</td><td class="num">2</td></tr>
+      <tr><td>Physical load</td><td>Distance, sprints and speed by period, position and age</td><td>Tracking, profiles</td><td class="num">2</td></tr>
+      <tr><td>Player profile</td><td>Physical data, heat map, tendencies, rebounds over expected, clips</td><td>All layers</td><td class="num">2</td></tr>
+      <tr><td>AI scouting assistant</td><td>Answers staff questions with numbers and clips; drafts the pre-game report</td><td>All layers</td><td class="num">3</td></tr>
+      <tr><td>Playing roles</td><td>Groups players by how they actually play and compares the result with their listed position</td><td>Tracking (many games)</td><td class="num">3</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Out of scope are physical load from wearables or GPS (load is estimated from video tracking only), real-time use during games, and teams or competitions outside Zaragoza's 2026–27 schedule. Tracking is part of the core project and grows level by level. At the end of February 2027 the time per tracked game is reviewed: if a full game takes more than 25 to 30 hours, or the quality is not good enough, tracking continues on key moments only (shots, ball screens and transitions).</p>
+
+  <h2>Data Sources</h2>
+  <p>Event data for every game is public. Broadcast video is available to watch and is used for tagging and, in this phase, for the tracking test game (Table 3).</p>
+
+  <div>
+  <p class="label">Table 3</p>
+  <p class="tbl-title">Data Sources, Coverage and Status on December 16, 2026</p>
+  <table class="apa">
+    <thead><tr><th style="width:20%">Source</th><th style="width:30%">Data</th><th style="width:22%">Coverage</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>FEB Livescore (FEB, 2026)</td><td>Play-by-play, shot chart with x/y location, box scores</td><td>Every LF Endesa 2026–27 game</td><td>Collected: all 94 games played by December 14; points, shots and free throws match the official box score</td></tr>
+      <tr><td>FIBA (EuroLeague Women)</td><td>Play-by-play with shot x/y, shot types and FIBA tags, team rosters</td><td>Every EuroLeague Women 2026–27 game</td><td>Collected: all 56 games played by December 14; final score matches in 56 of 56</td></tr>
+      <tr><td>Siroko TV (n.d.)</td><td>Broadcast video</td><td>LF Endesa games</td><td>Used for tagging and for the tracking test game (academic use); download for tracking requested in writing</td></tr>
+      <tr><td>EuroLeague Women YouTube channel</td><td>Broadcast video</td><td>Most EuroLeague Women games</td><td>Used for tagging</td></tr>
+      <tr><td>Own tracking (computer vision)</td><td>Player and ball positions on court, frame by frame</td><td>2–3 games by February, 8–12 by April</td><td>First game in progress: Zaragoza vs. Spar Girona (round 10)</td></tr>
+      <tr><td>Player profiles (own database)</td><td>Position, height, age, nationality; weight where published</td><td>Every player in both competitions</td><td>Collection started from FEB player pages; EuroLeague Women pending</td></tr>
+      <tr><td>Casademont Zaragoza</td><td>Game video, full-court camera if available</td><td>Zaragoza games</td><td>Request being sent</td></tr>
+    </tbody>
+  </table>
+  <p class="note"><i>Note.</i> FEB = Federación Española de Baloncesto. Broadcast frames appear in this document only to illustrate the tracking method; the tool and the reports show derived data and court diagrams.</p>
+  </div>
+
+  <h2>Methodology and Tools</h2>
+  <p>I designed and built the whole pipeline myself, in Python, from the raw sources to the reports in the application, with every step in my GitHub repository. Raw data stays on my computer and only the code is published.</p>
+  <ol class="apa">
+    <li><b>Collection of event data.</b> I wrote the collectors: automated browser scripts (Playwright) that open every LF Endesa game on FEB Livescore and read its play-by-play and its shot chart with the x/y location of every attempt, and the equivalent scripts for the EuroLeague Women game pages of FIBA. After each round the raw pages are stored as dated snapshots with their source, and my parsers turn them into clean tables (pandas) joined by stable game, team and player identifiers.</li>
+    <li><b>Validation.</b> I check points, possessions and shots against the official box score of every game, and games that do not match are flagged before any analysis.</li>
+    <li><b>Possession engine.</b> I wrote the engine that splits play-by-play into possessions, following the definition of Oliver (2004) as summarised by NBAstuffer (n.d.). Each possession carries the five players on court for each team, the outcome and the phase of play, inferred from the time to the first attempt.</li>
+    <li><b>Labelling and tagging.</b> I built a labelling screen inside my Tracking Studio and labelled 300 broadcast frames of the first game to train the detector. A tagging screen for play types and coverages is my next step.</li>
+    <li><b>Player profiles.</b> One table per player with position, height, age and nationality, joined to every event and tracking frame by stable identifiers.</li>
+    <li><b>Tracking.</b> I am creating my own tracking method and tool, the Tracking Studio. I fine-tuned a YOLO11 detector (Jocher &amp; Qiu, 2024) on my labelled frames with four classes (Zaragoza, opponent, referee, ball). Detections are linked over time with a ByteTrack-style tracker (Zhang et al., 2022), and a court homography, which I seed with manual keypoints and refine on the painted lines, maps every player from pixels to metres on the FIBA court. Identities come from the official lineups, jersey recognition and a manual review screen. Detection runs at 25 frames per second on my laptop GPU, with Google Colab as fallback, and the output follows the structure of the NBA tracking package used in the course: season catalog, one folder per game, tracking, event and derived layers, quality flags and provenance.</li>
+    <li><b>Tracking analytics.</b> Rules and models on court coordinates will detect ball screens and classify the coverage, and measure closeouts, pressure on the shooter, spacing, gravity and physical load.</li>
+    <li><b>KPIs and models.</b> Phase KPIs, Four Factors, ratings, lineup ratings, an expected-points model per shot and position benchmarks for women's basketball.</li>
+    <li><b>Reports and application.</b> I am building a single web application (React and TypeScript front end, Flask API) with two areas: Analysis for the staff and Tracking Studio for data production. It is packaged as one container for deployment on Google Cloud Run.</li>
+  </ol>
+  <p>I developed the code with the help of an AI coding agent (Claude; Anthropic, 2026), in line with the agent-assisted method taught in the course: the agent speeds up programming, while the problem definition, the design and methodological decisions, the labelling and the validation of every result are my own.</p>
+
+  <div class="block"><h2>Current Status</h2>
+  <p>By December 16, 2026, my Steps 1 to 3 run on both competitions: 150 games and 22,342 possessions. The possession count is within ±3 of Oliver's (2004) estimate in 284 of 300 team-games, and 95.8% of the points FIBA tags as fastbreak fall in the transition phase. The application already shows real data for Zaragoza (Figure 1), any competitor and every player (Figure 2), and the tracking pipeline runs end to end on a test clip (Figure 3 and Table 4).</p></div>
+  <div class="stats"><div><b>150</b><span>games collected and validated</span></div><div><b>22,342</b><span>possessions with phase of play</span></div><div><b>300</b><span>broadcast frames labelled</span></div><div><b>59%</b><span>frames with the ball detected (vs. 5%)</span></div></div>
+
+  <figure>
+    <p class="label">Figure 1</p>
+    <p class="fig-title">Home Page of the Application: Casademont Zaragoza in the LF Endesa</p>
+    <img src="fig_home.jpg" alt="Application home page with team banner, KPI cards, next match and standings">
+    <p class="note"><i>Note.</i> Season KPIs with league rank and three-game trend, the next match with a season comparison, upcoming games and the standings computed from play-by-play. Screenshot of the application on December 16, 2026.</p>
+  </figure>
+
+  <figure>
+    <p class="label">Figure 2</p>
+    <p class="fig-title">Player Page of the Application</p>
+    <img class="w85" src="fig_player.jpg" alt="Player page with profile radar and statistics table with league percentiles">
+    <p class="note"><i>Note.</i> Banner with profile data, per-game KPIs ranked among the 170 qualified LF Endesa players, percentile radar and statistics table. The page continues with shooting, game log, on/off ratings, best partners and points by phase.</p>
+  </figure>
+
+  <figure>
+    <p class="label">Figure 3</p>
+    <p class="fig-title">Tracking of a Broadcast Frame and Its Projection on the Court</p>
+    <img class="w75" src="fig_tracking.jpg" alt="Broadcast frame with player boxes by team and the same players on a 2D court">
+    <p class="note"><i>Note.</i> Zaragoza vs. Spar Girona, LF Endesa round 10, first quarter (9:20). Red boxes: Zaragoza; blue: Spar Girona; grey: referees; orange: ball. Yellow lines: court model fitted to the frame. Below, the same players in metres on the FIBA court. Detector v1 of this project.</p>
+  </figure>
+
+  <div class="block">
+  <p class="label">Table 4</p>
+  <p class="tbl-title">Detection and Tracking on a 30-Second Test Clip</p>
+  <table class="apa">
+    <thead><tr><th style="width:46%">Measure</th><th class="num">Generic model</th><th class="num">Zaragoza detector v1</th></tr></thead>
+    <tbody>
+      <tr><td>Frames with the ball detected</td><td class="num">4.8%</td><td class="num">59.1%</td></tr>
+      <tr><td>Players tracked per frame</td><td class="num">4.4</td><td class="num">7.6</td></tr>
+      <tr><td>Track identities (about 13 people on screen)</td><td class="num">85</td><td class="num">44</td></tr>
+      <tr><td>Track identities classified as referee</td><td class="num">25</td><td class="num">8</td></tr>
+      <tr><td>Frames with court calibration</td><td class="num">94.9%</td><td class="num">95.2%</td></tr>
+    </tbody>
+  </table>
+  <p class="note"><i>Note.</i> Clip of 372 frames (first quarter, 9:46 to 9:16). Generic model: YOLO11s pre-trained on COCO. Detector v1: YOLO11s fine-tuned on 149 labelled frames of the same game. On 29 held-out frames, its mean average precision at IoU 0.5 is .96 for Zaragoza, .91 for the opponent, .93 for referees and .73 for the ball. Detector v2, trained on 296 frames with tighter ball boxes, is in training.</p>
+  </div>
+
+  <h3>Next Iterations of the Tracking Method</h3>
+  <p>The tracking method is a first version, and I will keep improving it in measured iterations, each one compared with the previous one on the same test clip and on held-out labelled frames. The next steps are detector v2, trained on 296 frames with tighter ball boxes; the positional error in metres, measured against manually labelled positions; a court-keypoint model, so that calibration needs fewer manual seeds; better jersey-number recognition, to reduce manual identity review; and more games and arenas, so that the detector generalises beyond the first game.</p>
+
+  <h2>Work Plan</h2>
+  <p>The work runs in three levels, and each one ends with a working application (Figure 4). Level 1 holds everything that does not depend on tracking at scale, so the second submission is safe even if tracking runs late. The tracking scale decision on February 28, 2027 sets how Level 2 is tracked: full games or key moments only. Thesis writing starts on May 1, in parallel with Level 3.</p>
+
+  <figure class="svg">
+    <p class="label">Figure 4</p>
+    <p class="fig-title">Work Plan: Three Levels, Submissions and the Tracking Scale Decision</p>
+    <img style="width:86%;margin:0 auto" src="gantt.svg" alt="Timeline from December 2026 to June 2027">
+    <p class="note"><i>Note.</i> Diamonds mark the milestones. The exact final submission date in June 2027 is to be confirmed.</p>
+  </figure>
+
+  <h2>Risks and Mitigation</h2>
+  <p>The main risks sit in video access and tracking; the event-data core does not depend on either (Table 5).</p>
+
+  <div>
+  <p class="label">Table 5</p>
+  <p class="tbl-title">Main Risks, Effects and Mitigation</p>
+  <table class="apa">
+    <thead><tr><th style="width:30%">Risk</th><th style="width:25%">Effect</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Tracking quality too low (camera angle, occlusions, jersey numbers)</td><td>Unreliable positions</td><td>Detector trained on own labelled frames; accuracy measured on held-out frames; manual review screen; scale decision at the end of February 2027</td></tr>
+      <tr><td>Tracking a full game takes too long</td><td>Fewer tracked games; Level 2 delayed</td><td>Above 25 to 30 hours per game, track only shots, ball screens and transitions</td></tr>
+      <tr><td>Video rights for tracking</td><td>Fewer tracked games</td><td>Academic use only; no broadcast images in the tool; requests to FEB, Siroko TV and the club</td></tr>
+      <tr><td>Weight and wingspan not public</td><td>Incomplete profiles</td><td>Use height, position and age for every team; ask the club for Zaragoza's data</td></tr>
+      <tr><td>Changes to the FEB or FIBA game pages</td><td>Collection script breaks</td><td>Raw data stored after each round; script tested every week</td></tr>
+      <tr><td>Errors in play-by-play</td><td>Wrong KPIs</td><td>Validation against the official box score before any report</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============================ REFERENCES ============================ -->
+<section class="page-break refs">
+  <h1>References</h1>
+  <p>Anthropic. (2026). <i>Claude</i> (Opus 5.5 version) [Large language model]. https://claude.ai</p>
+  <p>Artículo14. (2026, December 3). <i>Casademont Zaragoza continúa imparable</i>. https://www.articulo14.es/deportes/casademont-zaragoza-continua-imparable-20261203.html</p>
+  <p>Ayuntamiento de Zaragoza. (2024). <i>La Copa de la Reina vuelve a Zaragoza en 2025 y 2027</i>. https://www.zaragoza.es/sede/servicio/noticia/333048</p>
+  <p>Ayuntamiento de Zaragoza. (2026, September 22). <i>Recepción al Casademont Zaragoza para la temporada 2026-27</i>. https://www.zaragoza.es/sede/servicio/noticia/362587</p>
+  <p>Federación Española de Baloncesto. (2026). <i>FEB Livescore: LF Endesa 2026-27</i> [Data set]. https://baloncestoenvivo.feb.es/resultados.aspx?g=4&amp;t=2026&amp;nm=lfendesa</p>
+  <p>FIBA. (2026a). <i>EuroLeague Women Final Six 2027 tickets now on sale</i>. https://about.fiba.basketball/en/news/ticket-sales-euroleague-women-final-six-2027-start</p>
+  <p>FIBA. (2026b). <i>Zaragoza to host EuroLeague Women Final Six through 2030</i>. https://about.fiba.basketball/es/news/zaragoza-to-host-euroleague-women-final-six-through-2030</p>
+  <p>Flashscore. (n.d.). <i>Casademont Zaragoza gana a Valencia Basket la Supercopa femenina</i>. Retrieved December 13, 2026, from https://www.flashscore.com.mx/noticias/casademont-zaragoza-gana-valencia-basket-supercopa-femenina/SxLa1ZDl/</p>
+  <p>Jocher, G., &amp; Qiu, J. (2024). <i>Ultralytics YOLO11</i> (Version 11.0.0) [Computer software]. https://github.com/ultralytics/ultralytics</p>
+  <p>Kubatko, J., Oliver, D., Pelton, K., &amp; Rosenbaum, D. T. (2007). A starting point for analyzing basketball statistics. <i>Journal of Quantitative Analysis in Sports, 3</i>(3). https://doi.org/10.2202/1559-0410.1070</p>
+  <p>NBAstuffer. (n.d.). <i>Possession</i>. Retrieved December 16, 2026, from https://www.nbastuffer.com/analytics101/possession/</p>
+  <p>Oliver, D. (2004). <i>Basketball on paper: Rules and tools for performance analysis</i>. Potomac Books.</p>
+  <p>Siroko TV. (n.d.). <i>Terms and conditions of use</i>. Retrieved December 16, 2026, from https://www.siroko.com/tv/terms-and-conditions</p>
+  <p>Zhang, Y., Sun, P., Jiang, Y., Yu, D., Weng, F., Yuan, Z., Luo, P., Liu, W., &amp; Wang, X. (2022). ByteTrack: Multi-object tracking by associating every detection box. In S. Avidan, G. Brostow, M. Cissé, G. M. Farinella, &amp; T. Hassner (Eds.), <i>Computer vision – ECCV 2022</i> (pp. 1–21). Springer. https://doi.org/10.1007/978-3-031-20047-2_1</p>
+</section>
+</body>
+</html>
