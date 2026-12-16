@@ -31,3 +31,8 @@ studio/frontend/dist/
 
 # Photo provenance list (FEB data, stays on this computer)
 assets/players/photos_manifest.csv
+_to_delete/
+
+# Ultralytics outputs and downloaded weights (stay on this computer)
+runs/
+*.pt

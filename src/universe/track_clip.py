@@ -83,7 +83,8 @@ class Detector:
         for m in groups:
             if not m.any():
                 continue
-            idx = np.array(cv2.dnn.NMSBoxes(xyxy[m].tolist(), score[m].tolist(), conf, 0.5)).reshape(-1)
+            xywh = np.c_[xyxy[m][:, :2], xyxy[m][:, 2:] - xyxy[m][:, :2]]   # NMSBoxes expects x, y, w, h
+            idx = np.array(cv2.dnn.NMSBoxes(xywh.tolist(), score[m].tolist(), conf, 0.5)).reshape(-1)
             res.append(np.c_[xyxy[m][idx], score[m][idx], cls[m][idx]])
         return np.vstack(res) if res else np.zeros((0, 6))
 

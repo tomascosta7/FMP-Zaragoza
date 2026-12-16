@@ -65,8 +65,20 @@ def _save(path: Path, value) -> None:
 def _frame_jpg(gid: str, t_ms: int) -> Path:
     out = _dir(gid) / "images" / f"{t_ms}.jpg"
     if not out.exists():
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{t_ms / 1000:.3f}", "-i", str(_video(gid)),
-                        "-frames:v", "1", "-q:v", "2", str(out)], check=True)
+        video = _video(gid)
+        ok = False
+        if shutil.which("ffmpeg"):
+            r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{t_ms / 1000:.3f}", "-i", str(video),
+                                "-frames:v", "1", "-q:v", "2", str(out)])
+            ok = r.returncode == 0 and out.exists()
+        if not ok:  # no ffmpeg on this machine: read the frame with OpenCV
+            cap = cv2.VideoCapture(str(video))
+            cap.set(cv2.CAP_PROP_POS_MSEC, t_ms)
+            got, img = cap.read()
+            cap.release()
+            if not got:
+                abort(500, f"could not read frame at {t_ms} ms from {video}")
+            cv2.imwrite(str(out), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
     return out
 
 

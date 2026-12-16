@@ -22,7 +22,7 @@ export default function Labelling() {
   const [sel, setSel] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [drag, setDrag] = useState<{ x: number; y: number; x2: number; y2: number } | null>(null);
+  const [drag, setDrag] = useState<{ x: number; y: number; x2: number; y2: number; hit: number | null } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const loadStatus = useCallback(() => fetch(`/api/games/${id}/labelling`).then((r) => r.json()).then(setStatus), [id]);
@@ -51,6 +51,15 @@ export default function Labelling() {
     setIdx((i) => Math.min(status.frames.length - 1, Math.max(0, i + d)));
   }, [status, boxes, save]);
 
+  const removeBox = useCallback((i: number | null) => {
+    if (i == null) return;
+    setBoxes((bs) => bs.filter((_, j) => j !== i)); setSel(null); setSaved(false);
+  }, []);
+
+  const clearSuggestions = useCallback(() => {
+    setBoxes((bs) => bs.filter((b) => b.cls != null)); setSel(null); setSaved(false);
+  }, []);
+
   const assign = useCallback((c: number) => {
     if (sel == null) return;
     setBoxes((bs) => bs.map((b, i) => (i === sel ? { ...b, cls: c } : b)));
@@ -64,7 +73,7 @@ export default function Labelling() {
       if ((e.target as HTMLElement).tagName === "INPUT") return;
       if (["1", "2", "3", "4"].includes(e.key)) assign(Number(e.key) - 1);
       else if (e.key === "x" || e.key === "Backspace" || e.key === "Delete") {
-        if (sel != null) { setBoxes((bs) => bs.filter((_, i) => i !== sel)); setSel(null); setSaved(false); }
+        e.preventDefault(); removeBox(sel);
       } else if (e.key === "Enter") {
         setBoxes((bs) => bs.map((b) => (b.cls == null && b.suggested != null ? { ...b, cls: b.suggested } : b))); setSaved(false);
       } else if (e.key === "ArrowRight" || e.key === "n") go(1);
@@ -128,19 +137,22 @@ export default function Labelling() {
             <div style={{ position: "relative" }}>
               <img src={`/api/games/${id}/labelling/image/${t}`} style={{ width: "100%", display: "block", borderRadius: 8, opacity: loading ? 0.4 : 1 }} draggable={false} />
               <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", cursor: "crosshair" }}
-                onMouseDown={(e) => { if (e.target === svgRef.current) { const p = toImg(e); setDrag({ x: p.x, y: p.y, x2: p.x, y2: p.y }); setSel(null); } }}
+                onMouseDown={(e) => { const g = (e.target as Element).closest("g[data-i]"); const p = toImg(e); setDrag({ x: p.x, y: p.y, x2: p.x, y2: p.y, hit: g ? Number(g.getAttribute("data-i")) : null }); }}
                 onMouseMove={(e) => { if (drag) { const p = toImg(e); setDrag({ ...drag, x2: p.x, y2: p.y }); } }}
                 onMouseUp={() => {
                   if (drag && Math.abs(drag.x2 - drag.x) > 6 && Math.abs(drag.y2 - drag.y) > 6) {
+                    // a drag always draws a new box, even when it starts on top of an existing one
                     const nb: Box = { x0: Math.min(drag.x, drag.x2), y0: Math.min(drag.y, drag.y2), x1: Math.max(drag.x, drag.x2), y1: Math.max(drag.y, drag.y2), cls: null };
                     setBoxes((bs) => [...bs, nb]); setSel(boxes.length); setSaved(false);
+                  } else if (drag) {
+                    setSel(drag.hit); // a plain click selects the box under the cursor (or clears the selection)
                   }
                   setDrag(null);
                 }}>
                 {boxes.map((b, i) => {
                   const c = b.cls != null ? CLS[b.cls].colour : b.suggested != null ? CLS[b.suggested].colour : "#ffffff";
                   return (
-                    <g key={i} onMouseDown={(e) => { e.stopPropagation(); setSel(i); }} style={{ cursor: "pointer" }}>
+                    <g key={i} data-i={i} style={{ cursor: "pointer" }} onContextMenu={(e) => { e.preventDefault(); removeBox(i); }}>
                       <rect x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} fill="none" stroke="#000" strokeOpacity={0.45}
                         strokeWidth={sel === i ? 7 : 5} />
                       <rect x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} fill={b.cls != null ? c + "33" : "transparent"}
@@ -160,6 +172,8 @@ export default function Labelling() {
                 {CLS.map((c, i) => (
                   <button key={c.name} className="btn" style={{ background: c.colour }} disabled={sel == null} onClick={() => assign(i)}>{c.key} · {c.name}</button>
                 ))}
+                <button className="btn ghost" style={{ color: "#b3121f", borderColor: "#b3121f" }} disabled={sel == null} onClick={() => removeBox(sel)}>✕ Delete box</button>
+                <button className="btn ghost" title="Remove every box that has no class yet" onClick={clearSuggestions}>Clear unassigned</button>
               </div>
               <button className="btn" onClick={() => go(1)}>Save & next →</button>
             </div>
@@ -182,8 +196,8 @@ export default function Labelling() {
                 <tr><td><b>1 2 3 4</b></td><td>Zaragoza · Opponent · Referee · Ball</td></tr>
                 <tr><td><b>Enter</b></td><td>accept all suggestions (dashed, with “?”)</td></tr>
                 <tr><td><b>Tab</b></td><td>next unassigned box</td></tr>
-                <tr><td><b>X</b> / Delete</td><td>remove box (crowd, bench, coaches)</td></tr>
-                <tr><td><b>Drag</b> on the image</td><td>draw a missing box (e.g. the ball)</td></tr>
+                <tr><td><b>X</b> / Delete / right-click</td><td>remove box (crowd, bench, coaches)</td></tr>
+                <tr><td><b>Drag</b> anywhere</td><td>draw a new box (also on top of another box)</td></tr>
                 <tr><td><b>→ / ←</b></td><td>save & next · previous</td></tr>
               </tbody></table>
               <p className="sub" style={{ marginTop: 10, marginBottom: 0 }}>Boxes left unassigned are not saved (they count as background). Label every player on the court, even half hidden.</p>
