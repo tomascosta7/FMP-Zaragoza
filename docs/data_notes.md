@@ -43,3 +43,14 @@ Possessions per team-game: 73.9 on average; own vs opponent possessions differ b
   FIBA fastbreak points fall in our Transition phase (recall). Our Transition is wider (all first
   attempts ≤ 8 s: 2,096 points vs 545 tagged as fastbreak). The second-chance and after-turnover tags
   are used far less than the events they describe, so they are not used for validation.
+
+## EuroLeague Women calendar and stages — 17 Dec 2026
+
+- `calendar.csv` is built from the whole FIBA schedule (`games.json`): played and upcoming games, with
+  `phase` / `phase_code` (RS-FR First Round, groups A-D; RS-SR Second Round, groups E-F; then the
+  play-offs), `group`, and FIBA's placeholders for play-off games whose teams are not known yet
+  ("1st of group E"). Matchday = week of the competition over the whole schedule, so played games keep
+  their number. The daily update refreshes it, so the next stage appears on its own.
+- Standings are per group stage (default: the latest stage Zaragoza plays in). Second Round tables count
+  every regular-season game between the six teams of the group, i.e. the First Round games between teams
+  of the same group are carried over (official EuroLeague Women format; to confirm against the FIBA table).

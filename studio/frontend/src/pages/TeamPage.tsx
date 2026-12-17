@@ -45,6 +45,7 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
   const [head, setHead] = useState<TeamHeader | null>(null);
   const [home, setHome] = useState<Home | null>(null);
   const [games, setGames] = useState("all");
+  const [phase, setPhase] = useState<string | undefined>(undefined);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => { getJSON<Meta>("/api/analysis/meta").then(setMeta).catch((e) => setErr(String(e))); }, []);
@@ -58,11 +59,11 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
     setHead(null);
     getJSON<TeamHeader>("/api/analysis/team", { comp, team }).then(setHead).catch((e) => setErr(String(e)));
   }, [comp, team]);
+  useEffect(() => { setPhase(undefined); setHome(null); }, [comp]);
   useEffect(() => {
     if (mode !== "home") return;
-    setHome(null);
-    getJSON<Home>("/api/analysis/home", { comp }).then(setHome).catch((e) => setErr(String(e)));
-  }, [comp, mode]);
+    getJSON<Home>("/api/analysis/home", { comp, phase }).then(setHome).catch((e) => setErr(String(e)));
+  }, [comp, mode, phase]);
 
   const scout = (opp: string) => nav(`/competitors?comp=${encodeURIComponent(comp)}&team=${encodeURIComponent(opp)}`);
   const pickTeam = (t: string) => { const n = new URLSearchParams(sp); n.set("team", t); setSp(n); };
@@ -91,12 +92,15 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
             <div>
               <Section title="Next match" />
               {home.next.length === 0
-                ? <div className="zb-loading">{comp === "EuroLeague Women" ? "Upcoming EuroLeague Women fixtures are not in the data yet (next game TBC)." : "No games left in the calendar."}</div>
+                ? <div className="zb-loading">No games scheduled yet in the {comp} calendar.</div>
                 : <NextMatch g={home.next[0]} team={head.name} teamCrest={head.crest} comp={comp} onScout={() => scout(home.next[0].opp)} />}
               {home.next.length > 1 && <><Section title="Upcoming" /><Upcoming games={home.next.slice(1)} onScout={scout} /></>}
             </div>
             <div>
               <Section title="Standings" sub={home.standings_title} />
+              {home.phases.length > 1 && (
+                <Segmented options={home.phases.map((p) => [p.key, p.label] as [string, string])}
+                  value={home.phase ?? home.phases[0].key} onChange={setPhase} />)}
               <Standings rows={home.standings} />
               <Caption>Computed from the play-by-play data (wins, then point differential); official tie-breakers not applied.</Caption>
             </div>

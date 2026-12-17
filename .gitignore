@@ -40,3 +40,4 @@ runs/
 # Daily update reports and quarantined games (local data)
 data/update_log/
 data/quarantine/
+*.tsbuildinfo

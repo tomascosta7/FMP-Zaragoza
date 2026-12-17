@@ -88,7 +88,7 @@ export function NextMatch({ g, team, teamCrest, comp, onScout }: {
   const cnt = g.days === null ? "" : g.days > 1 ? `in ${g.days} days` : g.days === 1 ? "tomorrow" : "today";
   return (
     <div className="zb-match">
-      <div className="zb-match-head"><span>{comp} · Round {g.round}</span><span className="zb-count">{cnt}</span></div>
+      <div className="zb-match-head"><span>{comp}{g.phase ? ` · ${g.phase}` : ""} · Round {g.round}</span><span className="zb-count">{cnt}</span></div>
       <div className="zb-match-teams">
         <div className="t"><img src={home.crest} alt="" /><b>{home.name}</b><small>Home</small></div>
         <div className="vs">VS<small>{g.when}</small></div>

@@ -13,14 +13,17 @@ export type TeamHeader = {
 };
 export type NextGame = {
   game_id: string; opp: string; opp_name: string; opp_crest: string; home_game: boolean; round: string;
-  when: string; days: number | null; opp_pos: number | null; opp_net: number | null;
+  when: string; days: number | null; phase?: string | null; opp_pos: number | null; opp_net: number | null;
   compare?: [string, string, string, boolean][];
 };
 export type StandingRow = {
   pos: number; team: string; name: string; crest: string; me: boolean; G: number; W: number; L: number;
   win_pct: number; diff: number; net: number; last5: string;
 };
-export type Home = { next: NextGame[]; standings_title: string; standings: StandingRow[] };
+export type Home = {
+  next: NextGame[]; standings_title: string; standings: StandingRow[];
+  phases: { key: string; label: string }[]; phase: string | null;
+};
 
 export async function getJSON<T>(path: string, params: Record<string, string | undefined> = {}): Promise<T> {
   const q = new URLSearchParams();

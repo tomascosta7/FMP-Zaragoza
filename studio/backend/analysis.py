@@ -190,19 +190,31 @@ def _when(g) -> str:
     return g["date"].strftime("%a %d %b %Y") if pd.notna(g["date"]) else "TBC"
 
 
+def _phase_label(g) -> str | None:
+    code = g.get("phase_code")
+    if not isinstance(code, str):
+        return None
+    name = td.PHASE_NAMES.get(code, g.get("phase"))
+    return f"{name} · Group {g['group']}" if isinstance(g.get("group"), str) else name
+
+
 @bp.get("/api/analysis/home")
 def home():
     comp = comp_arg()
     team = td.DEFAULT_TEAM
     season = season_table(td.load(comp)[1])
-    table, ttl = td.standings(comp, team)
-    pos = {td.norm(t): p for t, p in zip(table["team"], table["pos"])}
+    phases = td.standings_phases(comp, team)
+    phase = request.args.get("phase") or (phases[0]["key"] if phases else None)
+    table, ttl = td.standings(comp, team, phase)
+    cur = table if not phases or phase == phases[0]["key"] else td.standings(comp, team)[0]  # positions: current stage
+    pos = {td.norm(t): p for t, p in zip(cur["team"], cur["pos"])}
     up = td.next_games(comp, team, n=5)
     games = []
     for _, g in up.iterrows():
         opp = g["opp"]
         item = {"game_id": g["game_id"], "opp": opp, "opp_name": title(opp), "opp_crest": crest_url(opp),
                 "home_game": bool(g["home_game"]), "round": str(g["round"]), "when": _when(g),
+                "phase": _phase_label(g),
                 "days": int((g["date"].normalize() - pd.Timestamp.now().normalize()).days) if pd.notna(g["date"]) else None,
                 "opp_pos": pos.get(td.norm(opp)),
                 "opp_net": None if opp not in season.index else round(float(season.loc[opp, "Net"]), 1)}
@@ -219,7 +231,8 @@ def home():
         games.append(item)
     rows = table.assign(name=table["team"].map(title), crest=table["team"].map(crest_url),
                         me=table["team"].map(td.norm) == td.norm(team))
-    return jsonify({"next": games, "standings_title": ttl, "standings": records(rows)})
+    return jsonify({"next": games, "standings_title": ttl, "standings": records(rows),
+                    "phases": phases, "phase": phase})
 
 
 # ---------------------------------------------------------------- tab: profile

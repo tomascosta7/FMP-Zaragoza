@@ -203,21 +203,63 @@ def main() -> None:
             problems[row["game_id"]] = issues
     games = pd.DataFrame(games)
     games.to_csv(OUT / "games.csv", index=False)
-    # calendar: matchday = week of the competition (EuroLeague Women plays one game a week)
-    cal = games.copy()
-    d = pd.to_datetime(cal["start_time"])
-    week = d.dt.isocalendar().year * 100 + d.dt.isocalendar().week
-    cal["round"] = week.rank(method="dense").astype(int)
-    cal["date"] = d.dt.date.astype(str)
-    cal["phase"] = games["round"]
-    cal["played"] = True
-    cal[["round", "phase", "group", "date", "game_id", "home", "home_id", "away", "away_id", "home_pts",
-         "away_pts", "played"]].to_csv(OUT / "calendar.csv", index=False)
+    build_calendar(games)
     print(f"{len(games)} games parsed -> {OUT.relative_to(ROOT)}")
     for k, v in problems.items():
         print(f"  {k}: " + "; ".join(v))
     if not problems:
         print("  all games: final score OK, 5 starters per team")
+
+
+PHASE_SHORT = {"RS-FR": "First Round", "RS-SR": "Second Round"}
+
+
+def build_calendar(games: pd.DataFrame) -> None:
+    """Full season calendar (played AND upcoming games) from the FIBA schedule (games.json).
+
+    matchday (`round`) = week of the competition over the whole schedule (one game a week), so the
+    numbers of played games do not change when new games are added. `phase_code` / `group` say which
+    stage the game belongs to (RS-FR group A-D, RS-SR group E-F, then the play-offs).
+    Play-off games whose teams are not known yet keep FIBA's placeholder ("1st of group E").
+    """
+    sched = RAW / "games.json"
+    if not sched.exists():
+        raise SystemExit("games.json missing - run src/scrapers/fiba_scraper.py first.")
+    rows = []
+    scores = games.set_index("game_id")
+    for g in json.loads(sched.read_text()):
+        if g.get("statusCode") not in ("VALID", "INIT") or g.get("isPostponed"):
+            continue
+        r = g.get("round") or {}
+        gid = str(g["gameId"])
+        played = g.get("statusCode") == "VALID" and g.get("liveGameStatus") == 999 and gid in scores.index
+        ta, tb = g.get("teamA") or {}, g.get("teamB") or {}
+        code = str(g.get("groupPairingCode") or "")
+        when = pd.Timestamp(g["gameDateTime"])
+        rows.append({
+            "phase": r.get("roundName"), "phase_code": r.get("roundCode"), "phase_order": r.get("roundOrder"),
+            "group": code if code.isalpha() else None, "pairing": None if code.isalpha() else code,
+            "date": when.strftime("%Y-%m-%d %H:%M"), "game_id": gid,
+            "home": (ta.get("officialName") or g.get("teamAFrom") or "TBD").upper(),
+            "home_id": str(ta["organisationId"]) if ta.get("organisationId") else None,
+            "away": (tb.get("officialName") or g.get("teamBFrom") or "TBD").upper(),
+            "away_id": str(tb["organisationId"]) if tb.get("organisationId") else None,
+            "home_pts": scores.loc[gid, "home_pts"] if played else None,
+            "away_pts": scores.loc[gid, "away_pts"] if played else None,
+            "played": played,
+            "scheduled": None if played else when.strftime(
+                "%a %d %b %Y %H:%M" if g.get("hasTimeGameDateTime", True) else "%a %d %b %Y"),
+        })
+    cal = pd.DataFrame(rows).sort_values(["date", "game_id"])
+    for c in ("home_pts", "away_pts"):
+        cal[c] = pd.to_numeric(cal[c], errors="coerce").astype("Int64")
+    d = pd.to_datetime(cal["date"])
+    week = d.dt.isocalendar().year * 100 + d.dt.isocalendar().week
+    cal.insert(0, "round", week.rank(method="dense").astype(int))
+    cal.to_csv(OUT / "calendar.csv", index=False)
+    missing = set(games["game_id"]) - set(cal["game_id"])
+    print(f"calendar: {len(cal)} games ({int(cal['played'].sum())} played, {int((~cal['played']).sum())} to play)"
+          + (f"; WARNING {len(missing)} parsed games not in the schedule: {sorted(missing)}" if missing else ""))
 
 
 if __name__ == "__main__":
