@@ -36,3 +36,7 @@ _to_delete/
 # Ultralytics outputs and downloaded weights (stay on this computer)
 runs/
 *.pt
+
+# Daily update reports and quarantined games (local data)
+data/update_log/
+data/quarantine/

@@ -3,6 +3,12 @@ labels saved per game, and export to a YOLO training dataset.
 
 Classes: 0 zaragoza, 1 opponent, 2 referee, 3 ball.
 Storage: data/zaragoza_universe/labels/<game_id>/{frames.json, labels.json, images/<t>.jpg}
+
+Two sets per game (query parameter ?set=):
+  train (default)  frames for detector training (exported to YOLO datasets);
+  eval             held-out ground truth in labels/<game_id>/eval/, never exported. Its frames are taken from a
+                   processed clip (e.g. the 30 s test clip), on the tracking frame grid, so tracking can be
+                   scored frame by frame (src/universe/evaluate_tracking.py).
 """
 from __future__ import annotations
 
@@ -46,10 +52,25 @@ def _video(gid: str) -> Path:
     return p
 
 
-def _dir(gid: str) -> Path:
-    d = LABELS / gid
+def _set() -> str:
+    return "eval" if request.args.get("set") == "eval" else "train"
+
+
+def _dir(gid: str, s: str | None = None) -> Path:
+    s = s or _set()
+    d = LABELS / gid / "eval" if s == "eval" else LABELS / gid
     (d / "images").mkdir(parents=True, exist_ok=True)
     return d
+
+
+def _clip_frame(clip: Path, idx: int, out: Path) -> None:
+    cap = cv2.VideoCapture(str(clip))
+    cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+    got, img = cap.read()
+    cap.release()
+    if not got:
+        abort(500, f"could not read frame {idx} from {clip}")
+    cv2.imwrite(str(out), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
 
 
 def _load(path: Path, default):
@@ -63,7 +84,12 @@ def _save(path: Path, value) -> None:
 
 
 def _frame_jpg(gid: str, t_ms: int) -> Path:
-    out = _dir(gid) / "images" / f"{t_ms}.jpg"
+    d = _dir(gid)
+    out = d / "images" / f"{t_ms}.jpg"
+    meta = _load(d / "frames.json", {})
+    if not out.exists() and meta.get("clip"):     # eval set: exact frame of the processed clip
+        clip = ROOT / meta["clip"]
+        _clip_frame(clip, round((t_ms - meta["clip_start_ms"]) / (1000 / meta.get("fps", 25))), out)
     if not out.exists():
         video = _video(gid)
         ok = False
@@ -112,10 +138,38 @@ def _prototypes(labels: dict) -> dict[int, np.ndarray]:
     return {c: np.mean(v, axis=0) for c, v in acc.items() if len(v) >= 5}
 
 
+EVAL_CLIPS = {  # held-out clips already processed by the tracker: (clip, start in the game video, frames, step)
+    "FEB_2522854": ("data/zaragoza_universe/_work/FEB_2522854/test30s/clip.mp4", 720_000, 801, 2),
+}
+
+
+def _sample_eval(gid: str, n: int):
+    if gid not in EVAL_CLIPS:
+        abort(400, "no evaluation clip registered for this game")
+    clip, start_ms, n_frames, step = EVAL_CLIPS[gid]
+    fps = 25.0
+    cap = cv2.VideoCapture(str(ROOT / clip))           # the header can overstate the frame count: decode to count
+    readable = 0
+    while readable < n_frames and cap.grab():
+        readable += 1
+    cap.release()
+    n_frames = min(n_frames, readable)
+    train = set(_load(_dir(gid, "train") / "frames.json", {"frames": []})["frames"])
+    grid = list(range(0, n_frames - 1, step))                      # frames the tracker processed
+    picks = [grid[round(i * (len(grid) - 1) / (n - 1))] for i in range(n)]
+    times = [int(start_ms + f * 1000 / fps) for f in picks]
+    times = [t for t in times if all(abs(t - x) > 1000 for x in train)]  # never near a training frame
+    _save(_dir(gid, "eval") / "frames.json", {"created_utc": datetime.now(timezone.utc).isoformat(), "frames": times,
+                                               "clip": clip, "clip_start_ms": start_ms, "fps": fps, "step": step})
+    return jsonify({"frames": len(times), "set": "eval"})
+
+
 @bp.post("/api/games/<gid>/labelling/sample")
 def sample(gid: str):
     """Pick frames of live play (scorebug visible = main broadcast camera), spread over the game."""
-    n = int((request.get_json(silent=True) or {}).get("n", 300))
+    n = int((request.get_json(silent=True) or {}).get("n", 50 if _set() == "eval" else 300))
+    if _set() == "eval":
+        return _sample_eval(gid, n)
     anchors = pd.read_parquet(PROCESSED / "games" / f"game_id={gid}" / "video_anchors.parquet")
     times = anchors["video_time_ms"].to_numpy()
     rng = random.Random(7)
@@ -136,7 +190,12 @@ def status(gid: str):
     for fr in labels.values():
         for b in fr["boxes"]:
             counts[CLASSES[b["cls"]]] += 1
-    return jsonify({"frames": frames, "labelled": sorted(int(k) for k in labels), "counts": counts, "classes": CLASSES})
+    players = [b for fr in labels.values() for b in fr["boxes"] if b["cls"] in (0, 1)]
+    return jsonify({"frames": frames, "labelled": sorted(int(k) for k in labels), "counts": counts, "classes": CLASSES,
+                    "jerseys": {"players": len(players), "with_jersey": sum(1 for b in players if b.get("jersey"))},
+                    "with_jersey": sorted(int(k) for k, fr in labels.items()
+                                          if all(b.get("jersey") for b in fr["boxes"] if b["cls"] in (0, 1))),
+                    "set": _set(), "eval_available": gid in EVAL_CLIPS})
 
 
 @bp.get("/api/games/<gid>/labelling/image/<int:t_ms>")

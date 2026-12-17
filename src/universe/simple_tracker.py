@@ -86,3 +86,86 @@ class ByteTrackLite:
             self.next_id += 1
         self.tracks = [t for t in self.tracks if t.lost <= self.max_lost]
         return [(t.id, t.box.copy(), t.conf) for t in self.tracks if t.lost == 0 and t.hits >= self.min_hits]
+
+
+# ---------------------------------------------------------------- court-space tracker (v2)
+class _CourtTrack(_Track):
+    def __init__(self, tid: int, box: np.ndarray, conf: float, xy: np.ndarray, cls: int):
+        super().__init__(tid, box, conf)
+        self.xy, self.vxy = np.asarray(xy, float), np.zeros(2)
+        self.votes: dict[int, int] = {cls: 1}
+
+    @property
+    def cls(self) -> int:
+        return max(self.votes, key=self.votes.get)
+
+    def predict_xy(self) -> np.ndarray:
+        return self.xy + self.vxy * (self.lost + 1)
+
+    def update_court(self, box, conf, xy, cls) -> None:
+        xy = np.asarray(xy, float)
+        self.vxy = 0.6 * self.vxy + 0.4 * (xy - self.xy) / (self.lost + 1)
+        self.xy = xy
+        self.votes[cls] = self.votes.get(cls, 0) + 1
+        self.update(box, conf)
+
+
+class CourtTracker(ByteTrackLite):
+    """ByteTrack-style tracker that associates in court metres as well as in pixels.
+
+    Why: when the broadcast camera pans, boxes jump in the image but players barely move on the court,
+    so IoU-only matching breaks identities. Here the cost of a match is the court distance between the
+    predicted and the detected position (metres) plus (1 - IoU); a match is allowed only within the
+    distance a player can run (base + v_max * elapsed time) and only between the same class
+    (Zaragoza / opponent / referee). Lost tracks are kept up to `max_lost` updates so a player hidden
+    by an occlusion gets her identity back when she reappears near where she was.
+    """
+
+    def __init__(self, dt: float, high: float = 0.5, low: float = 0.15, max_lost: int = 37,
+                 min_hits: int = 3, base_gate_m: float = 1.0, v_max: float = 7.0, iou_weight: float = 1.0,
+                 max_gate_m: float = 5.0):
+        super().__init__(high=high, low=low, max_lost=max_lost, min_hits=min_hits)
+        self.dt, self.base, self.vmax, self.w, self.max_gate = dt, base_gate_m, v_max, iou_weight, max_gate_m
+
+    def _match_court(self, tracks, boxes, xy, cls):
+        if not tracks or len(boxes) == 0:
+            return [], list(range(len(tracks))), list(range(len(boxes)))
+        pred = np.array([t.predict_xy() for t in tracks])
+        dist = np.linalg.norm(pred[:, None, :] - xy[None, :, :], axis=2)
+        ious = iou(np.array([t.predict() for t in tracks]), boxes)
+        gate = np.array([min(self.base + self.vmax * self.dt * (t.lost + 1), self.max_gate) for t in tracks])[:, None]
+        same = np.array([t.cls for t in tracks])[:, None] == cls[None, :]
+        cost = dist + self.w * (1 - ious)
+        cost[(dist > gate) | ~same] = 1e6
+        r, c = linear_sum_assignment(cost)
+        pairs = [(i, j) for i, j in zip(r, c) if cost[i, j] < 1e6]
+        mt = {i for i, _ in pairs}; md = {j for _, j in pairs}
+        return pairs, [i for i in range(len(tracks)) if i not in mt], [j for j in range(len(boxes)) if j not in md]
+
+    def update_court(self, boxes, conf, xy, cls) -> list[tuple[int, np.ndarray, float]]:
+        boxes = np.asarray(boxes, float).reshape(-1, 4)
+        conf, xy, cls = np.asarray(conf, float), np.asarray(xy, float).reshape(-1, 2), np.asarray(cls, int)
+        hi, lo = conf >= self.high, (conf >= self.low) & (conf < self.high)
+        hi_idx, lo_idx = np.where(hi)[0], np.where(lo)[0]
+        pairs, un_t, un_d = self._match_court(self.tracks, boxes[hi], xy[hi], cls[hi])
+        for i, j in pairs:
+            k = hi_idx[j]
+            self.tracks[i].update_court(boxes[k], conf[k], xy[k], cls[k])
+        rest = [self.tracks[i] for i in un_t]
+        pairs2, un_t2, _ = self._match_court(rest, boxes[lo], xy[lo], cls[lo])
+        for i, j in pairs2:
+            k = lo_idx[j]
+            rest[i].update_court(boxes[k], conf[k], xy[k], cls[k])
+        for i in un_t2:
+            t = rest[i]
+            t.box = t.predict(); t.lost += 1
+            t.vxy *= 0.8                                   # do not let a lost track drift away
+        for j in un_d:
+            k = hi_idx[j]
+            active = [t.box for t in self.tracks if t.lost == 0]
+            if active and iou(boxes[k][None], np.array(active)).max() > 0.7:
+                continue                                   # duplicate of a box already tracked
+            self.tracks.append(_CourtTrack(self.next_id, boxes[k], conf[k], xy[k], cls[k]))
+            self.next_id += 1
+        self.tracks = [t for t in self.tracks if t.lost <= self.max_lost]
+        return [(t.id, t.box.copy(), t.conf) for t in self.tracks if t.lost == 0 and t.hits >= self.min_hits]

@@ -16,6 +16,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 from pathlib import Path
@@ -304,7 +305,7 @@ def torso_colour(frame, b) -> np.ndarray:
 
 
 def track(clip: Path, out: Path, h0_path: Path, render: bool = True) -> None:
-    from simple_tracker import ByteTrackLite, iou
+    from simple_tracker import ByteTrackLite, CourtTracker, iou
     info = json.loads((out / "clip_info.json").read_text())
     fps, step = info["fps"], info["step"]
     det = load_detections(out).sort_values("frame")
@@ -314,11 +315,13 @@ def track(clip: Path, out: Path, h0_path: Path, render: bool = True) -> None:
     # Court -> image homography for every processed frame.
     Hs, calib_ok = {}, {}
     cal_path = out / "calibration.parquet"
+    lost_view = {}
     if cal_path.exists():
         cal = pd.read_parquet(cal_path).set_index("frame")
         for fi in frames:
             Hs[fi] = np.array(json.loads(cal.at[fi, "H"]))
             calib_ok[fi] = bool(cal.at[fi, "status"] != "lost" or cal.at[fi, "refined"])
+            lost_view[fi] = cal.at[fi, "status"] == "lost"
     else:                                             # fallback: chain of frame-to-frame motions
         H = np.load(h0_path)
         for fi in frames:
@@ -330,21 +333,42 @@ def track(clip: Path, out: Path, h0_path: Path, render: bool = True) -> None:
             Hs[fi] = H / H[2, 2]
 
     cap = cv2.VideoCapture(str(clip))
-    tracker = ByteTrackLite(max_lost=int(2 * fps / step))
+    use_court = os.environ.get("ZGZ_TRACKER", "bytetrack") == "court" and det["cls"].isin([ZGZ, OPP, REF]).any()
+    tracker = (CourtTracker(dt=step / fps, max_lost=int(float(os.environ.get("ZGZ_MAXLOST_S", 3)) * fps / step),
+                            max_gate_m=float(os.environ.get("ZGZ_MAXGATE_M", 8)),
+                            iou_weight=float(os.environ.get("ZGZ_IOUW", 1))) if use_court
+               else ByteTrackLite(max_lost=int(2 * fps / step)))
+    off_streak, cuts = 0, 0
     recs, frame_cache = [], {}
     for fi, frame in iter_frames(cap, frames):
         d = det[(det["frame"] == fi) & (det["cls"].isin(PEOPLE))]
+        if use_court:
+            # Camera cut (close-up, replay, graphics): court lost or almost nobody on screen. Identities are not
+            # carried across a cut longer than ~0.5 s: positions after it are not continuous.
+            if lost_view.get(fi, False) or len(d) < 3:
+                off_streak += 1
+                if off_streak == max(2, int(0.5 * fps / step)):
+                    tracker.tracks, cuts = [], cuts + 1
+                d = d.iloc[0:0]                            # no people this frame; the ball is still recorded
+            else:
+                off_streak = 0
         Hinv = np.linalg.inv(Hs[fi])
         feet = np.c_[((d["x0"] + d["x1"]) / 2).to_numpy(), d["y1"].to_numpy()]
         court = fc.project(Hinv, feet) if len(feet) else np.zeros((0, 2))
-        on = (court[:, 0] > -0.5) & (court[:, 0] < 28.5) & (court[:, 1] > -0.5) & (court[:, 1] < 15.5) \
+        # Keep people on the court. With our trained detector (classes known, crowd not detected) the margin is
+        # wider: players inbounding from outside the lines (2 m) and referees, who work off the court (6 m).
+        trained = det["cls"].isin([ZGZ, OPP, REF]).any()
+        m = np.where(d["cls"].to_numpy() == REF, 6.0, 2.0) if trained else np.full(len(d), 0.5)
+        on = ((court[:, 0] > -m) & (court[:, 0] < 28 + m) & (court[:, 1] > -m) & (court[:, 1] < 15 + m)) \
             if len(court) else np.zeros(0, bool)
         d, court = d[on], court[on]
         M = np.array(json.loads(mot.at[fi, "M"])) if fi in mot.index and mot.at[fi, "ok"] else None
         tracker.apply_camera(M)
         dboxes = d[["x0", "y0", "x1", "y1"]].to_numpy()
         dcls = d["cls"].to_numpy()
-        for tid, b, cf in tracker.update(dboxes, d["conf"].to_numpy()):
+        upd = (tracker.update_court(dboxes, d["conf"].to_numpy(), court, dcls) if use_court
+               else tracker.update(dboxes, d["conf"].to_numpy()))
+        for tid, b, cf in upd:
             c = fc.project(Hinv, np.array([[(b[0] + b[2]) / 2, b[3]]]))[0]
             ov = iou(np.array([b]), dboxes)[0] if len(dboxes) else np.zeros(0)
             det_cls = int(dcls[ov.argmax()]) if len(ov) and ov.max() > 0.5 else -1

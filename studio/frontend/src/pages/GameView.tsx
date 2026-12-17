@@ -166,6 +166,7 @@ export default function GameView() {
         <div style={{ marginLeft: "auto" }}>
           <div style={{ display: "flex", gap: 8 }}>
             <Link className="btn ghost" to={`/label/${id}`}>Label frames</Link>
+            <Link className="btn ghost" to={`/label/${id}?set=eval`}>Evaluation frames</Link>
             <Link className="btn ghost" to={`/calibrate/${id}`}>Calibrate court</Link>
             <Link className="btn ghost" to={`/process/${id}`}>Process tracking</Link>
             <Link className="btn ghost" to={`/review/${id}`}>Review players</Link>
