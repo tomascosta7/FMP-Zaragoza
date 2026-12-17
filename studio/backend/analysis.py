@@ -449,7 +449,7 @@ def tab_gamelog():
 # ---------------------------------------------------------------- player page
 @bp.get("/api/analysis/player")
 def player_page():
-    """Full profile of one player (ported from the Streamlit player page)."""
+    """Full profile of one player (name, bio, stats, shooting, on-off)."""
     import numpy as np
     comp = comp_arg()
     _, tg, poss, players, shots = td.load(comp)
@@ -551,7 +551,7 @@ def player_page():
                              ("FT rate", "", pc(p["ft_rate"]), pctl("ft_rate"))])]
 
     # shooting
-    s = shots[(shots["player_name"] == p["player"]) & (shots["team_name"] == team)]
+    s = shots[(shots["license"] == str(pid)) & (shots["team_name"] == team)]
     court = go.Figure()
     for made, col, lab, sym in [(0, C_MISS, "Missed", "circle-open"), (1, color, "Made", "circle")]:
         d = s[s["made"] == made]

@@ -46,6 +46,15 @@ def _load(comp: str, _stamp: float):
     shots = pd.concat([pd.read_csv(f, dtype={"game_id": str}) for f in sorted(DATA.glob("*_shots.csv"))],
                       ignore_index=True)
     shots = add_court_coords(shots)
+    # every shot gets the shooter's licence from its play-by-play line (game_id + pbp_num): joins by ID,
+    # never by name (FEB names in the shot chart can carry trailing spaces). The name shown is then the
+    # one of players.csv, so the same player has one spelling everywhere.
+    pbp = pd.concat([pd.read_csv(f, usecols=["game_id", "num", "idLicense"], dtype=str)
+                     for f in sorted(DATA.glob("*_pbp.csv"))], ignore_index=True)
+    lic = pbp.dropna().drop_duplicates(["game_id", "num"]).set_index(["game_id", "num"])["idLicense"]
+    shots["license"] = [lic.get((g, str(n).split(".")[0])) for g, n in zip(shots["game_id"], shots["pbp_num"])]
+    name_of = players.drop_duplicates("license").set_index("license")["player"]
+    shots["player_name"] = shots["license"].map(name_of).fillna(shots["player_name"].astype(str).str.strip())
     rounds = cal.set_index("game_id")["round"].to_dict()
     tg["round"] = tg["game_id"].map(rounds)
     shots["round"] = shots["game_id"].map(rounds)
