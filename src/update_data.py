@@ -80,7 +80,7 @@ def game_ids(comp):
 
 
 def raw_ids():
-    feb = {d.name for d in RAW_FEB.iterdir() if d.is_dir()} if RAW_FEB.exists() else set()
+    feb = {d.name for d in RAW_FEB.iterdir() if d.is_dir() and d.name.isdigit()} if RAW_FEB.exists() else set()
     fiba = {f.stem for f in RAW_FIBA.glob("*.json") if f.stem.isdigit()} if RAW_FIBA.exists() else set()
     return feb, fiba
 
@@ -206,16 +206,18 @@ def main():
     rep.lines.append("\n## Checks of the new games")
     rep.lines += [f"- {n}" for n in notes] or ["- all OK"]
 
-    run(rep, "Image checklist", ["src/assets_checklist.py"])
     ck = ROOT / "assets" / "checklist.csv"
+    known = set(pd.read_csv(ck)["file"]) if ck.exists() else set()
+    run(rep, "Image checklist", ["src/assets_checklist.py"])
     if ck.exists():
         df = pd.read_csv(ck)
-        miss = df[(df["kind"] != "competition") & (~df["found"].astype(bool))]
-        rep.lines.append(f"\n## Images missing: {len(miss)}")
-        rep.lines += [f"- {r['kind']}: {r['team']} {'' if pd.isna(r['player']) else r['player']}"
-                      for _, r in miss.head(40).iterrows()]
-        if len(miss) > 40:
-            rep.lines.append(f"- ... and {len(miss) - 40} more (assets/checklist.csv)")
+        df = df[df["kind"] != "competition"]
+        miss = df[~df["found"].astype(bool)]
+        fresh = miss[~miss["file"].isin(known)]  # teams / players that appeared in this run
+        rep.lines.append(f"\n## Images: {len(df) - len(miss)} of {len(df)} found; "
+                         f"new teams/players without photo in this run: {len(fresh)}")
+        rep.lines += [f"- {r['kind']}: {r['team']} {'' if pd.isna(r['player']) else r['player']} ({r['competition']})"
+                      for _, r in fresh.iterrows()]
 
     text = rep.text()
     stamp = f"{rep.started:%Y-%m-%d_%H%M}"
