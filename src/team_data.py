@@ -79,17 +79,16 @@ def _load(comp: str, _stamp: float):
 
 
 def competition_teams(comp: str) -> set[str]:
-    """EuroLeague Women: the teams of the latest group stage in the FIBA schedule (12 in the Second
-    Round). The qualifiers are not in the data at all (parse_fiba.py); the teams knocked out in the
-    First Round only appear as opponents (game logs, First Round standings). LF Endesa: no filter."""
+    """EuroLeague Women: every team of the competition's group stages (the 16 First Round teams; the
+    Second Round only regroups them). The qualifiers are not in the data at all (parse_fiba.py).
+    LF Endesa: no filter."""
     if comp != "EuroLeague Women":
         return set()
     cal = load_calendar(comp)
     if "phase_order" not in cal.columns:
         return set()
-    g = cal[cal["group"].notna()].assign(_o=pd.to_numeric(cal["phase_order"], errors="coerce"))
-    last = g[g["_o"] == g["_o"].max()]
-    return set(last["home"]) | set(last["away"])
+    g = cal[cal["group"].notna()]
+    return set(g["home"]) | set(g["away"])
 
 
 @lru_cache(maxsize=4)
@@ -228,7 +227,8 @@ def _player_table(comp: str, _stamp: float) -> pd.DataFrame:
     sp["player"] = sp["license"].map(names["player"])
     sp["team"] = sp["team_id"].astype(str).map(tid)
     sp["number"] = sp["license"].map(names["number"])
-    return sp.sort_values("min", ascending=False).drop_duplicates("license").reset_index(drop=True)
+    # one row per player AND team: a player who changed team has one row per team (switch on her page)
+    return sp.sort_values("min", ascending=False).drop_duplicates(["license", "team"]).reset_index(drop=True)
 
 
 def player_table(comp: str) -> pd.DataFrame:

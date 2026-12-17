@@ -44,7 +44,7 @@ function Roster({ q }: { q: Q }) {
     <>
       <div className="mx-grid">
         {data.players.map((p) => (
-          <Link key={p.license} to={`/player/${p.license}?comp=${encodeURIComponent(q.comp)}`} className="mx-link"><div className="mx-card" style={{ ["--tc" as string]: data.color }}>
+          <Link key={p.license} to={`/player/${p.license}?comp=${encodeURIComponent(q.comp)}&team=${encodeURIComponent(q.team)}`} className="mx-link"><div className="mx-card" style={{ ["--tc" as string]: data.color }}>
             <span className="net" style={{ color: p.net === null ? MUTED : p.net >= 0 ? GOOD : BAD }}>
               {p.net === null ? "–" : `${p.net > 0 ? "+" : ""}${p.net.toFixed(1)}`}</span>
             <img className="ph" src={p.photo} alt={p.name} />
@@ -168,7 +168,7 @@ function Lineups({ q }: { q: Q }) {
         <Section title="Best units" sub="top 3 by net rating" />
         {data.best!.map((u) => (
           <div key={u.lineup} className="mx-unit">
-            <div className="faces">{u.players.map((p) => <Link key={p.license} to={`/player/${p.license}?comp=${encodeURIComponent(q.comp)}`}><img src={p.photo} alt="" /></Link>)}</div>
+            <div className="faces">{u.players.map((p) => <Link key={p.license} to={`/player/${p.license}?comp=${encodeURIComponent(q.comp)}&team=${encodeURIComponent(q.team)}`}><img src={p.photo} alt="" /></Link>)}</div>
             <div className="txt">{u.lineup}<br /><span style={{ color: "#6B7280" }}>{u.poss} poss · ORtg {u.ortg.toFixed(1)} · DRtg {u.drtg.toFixed(1)}</span></div>
             <div className="net" style={{ color: u.net >= 0 ? "#047857" : "#B91C1C" }}>{u.net > 0 ? "+" : ""}{u.net.toFixed(1)}</div>
           </div>))}

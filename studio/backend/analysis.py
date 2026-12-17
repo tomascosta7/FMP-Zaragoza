@@ -460,7 +460,19 @@ def player_page():
     if pid not in set(pt["license"]):
         z = pt[pt["team"] == td.DEFAULT_TEAM]
         pid = (z if not z.empty else pt)["license"].iloc[0]
-    p = pt[pt["license"] == pid].iloc[0]
+    rows = pt[pt["license"] == pid]
+    # a player who changed team mid-season has one row per team: the team asked for (the roster she was
+    # opened from), else her current team (the one of her latest game)
+    want = request.args.get("team", "")
+    if want not in set(rows["team"]):
+        lg = pg[(pg["license"] == pid) & (pg["min"] > 0)].copy()
+        lg["_r"] = pd.to_numeric(lg["game_id"].map(tg.drop_duplicates("game_id").set_index("game_id")["round"]), errors="coerce")
+        cur_tid = str(lg.sort_values("_r")["team_id"].iloc[-1]) if not lg.empty else None
+        cur = rows[rows["team_id"].astype(str) == cur_tid]
+        want = (cur if not cur.empty else rows)["team"].iloc[0]
+    p = rows[rows["team"] == want].iloc[0]
+    other_teams = [{"team": r.team, "name": title(r.team), "crest": crest_url(r.team), "gp": int(r.gp)}
+                   for r in rows.itertuples()] if len(rows) > 1 else []
     team, name, home = p["team"], media.short_name(p["player"]), p["team"] == td.DEFAULT_TEAM
     color = ui.RED if home else media.team_color(team)
     number = p["number"] if isinstance(p["number"], str) else None
@@ -665,4 +677,5 @@ def player_page():
         "gamelog_fig": fig_json(gl), "gamelog": log,
         "on": ratings(tp[on_mask]), "off": ratings(tp[~on_mask]), "partners": partners, "phases": fig_json(ph),
         "mates": [{"license": l, "name": media.short_name(n)} for l, n in zip(mates["license"], mates["player"])],
+        "teams": other_teams,
         "note": note})

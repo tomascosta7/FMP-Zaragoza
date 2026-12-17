@@ -1,9 +1,9 @@
 // Analysis area: full profile of one player (opened from the roster, lineups or partners).
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Plot from "../components/Plot";
 import { getJSON, type Fig, type Kpi } from "../analysisApi";
-import { BAD, Caption, GOOD, KpiCards, MAROON, MUTED, RED, Section } from "../components/analysis/Widgets";
+import { BAD, Caption, GOOD, KpiCards, MAROON, MUTED, RED, Section, Segmented } from "../components/analysis/Widgets";
 import { useComp } from "./TeamPage";
 
 type Row = [string, string, string, number | null];
@@ -17,6 +17,7 @@ type Player = {
     tov: number; fg: string; fg3: string; ft: string; pm: number }[];
   on: Rating; off: Rating; partners: { license: string; name: string; photo: string; poss: number; net: number }[];
   phases: Fig; mates: { license: string; name: string }[]; note: string;
+  teams: { team: string; name: string; crest: string; gp: number }[];
 };
 
 const tier = (p: number) => (p >= 66.7 ? GOOD : p >= 33.3 ? "#D97706" : BAD);
@@ -49,16 +50,19 @@ export default function PlayerPage() {
   const { lic } = useParams();
   const [comp] = useComp();
   const nav = useNavigate();
+  const [sp] = useSearchParams();
+  const team = sp.get("team") ?? undefined;   // a player who changed team: which team's numbers to show
   const [p, setP] = useState<Player | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     setP(null);
-    getJSON<Player>("/api/analysis/player", { comp, lic }).then(setP).catch((e) => setErr(String(e)));
-  }, [comp, lic]);
+    getJSON<Player>("/api/analysis/player", { comp, lic, team }).then(setP).catch((e) => setErr(String(e)));
+  }, [comp, lic, team]);
   if (!p) return <div className="zb-page"><div className="zb-loading">{err ? `Could not load: ${err}` : "Loading…"}</div></div>;
   const c1 = p.home ? MAROON : darker(p.color), c2 = p.home ? RED : p.color;
   const back = p.home ? `/?comp=${encodeURIComponent(comp)}` : `/competitors?comp=${encodeURIComponent(comp)}&team=${encodeURIComponent(p.team)}`;
-  const go = (l: string) => nav(`/player/${l}?comp=${encodeURIComponent(comp)}`);
+  const q = (t: string) => `comp=${encodeURIComponent(comp)}&team=${encodeURIComponent(t)}`;
+  const go = (l: string, t: string = p.team) => nav(`/player/${l}?${q(t)}`);
   return (
     <div className="zb-page">
       <div className="zb-pagebar">
@@ -70,6 +74,12 @@ export default function PlayerPage() {
           </select>
         </div>
       </div>
+      {p.teams.length > 1 && (
+        <div className="zb-pteams">
+          <span>This season with</span>
+          <Segmented options={p.teams.map((t) => [t.team, `${t.name} · ${t.gp} G`] as [string, string])}
+            value={p.team} onChange={(t) => go(p.license, t)} />
+        </div>)}
       <div className="zb-banner zb-pbanner" style={{ ["--c1" as string]: c1, ["--c2" as string]: c2 }}>
         <div className="zb-pphoto"><img src={p.photo} alt={p.name} /></div>
         <div className="zb-banner-main">
@@ -120,8 +130,8 @@ export default function PlayerPage() {
       <div className="zb-two" style={{ marginTop: 8 }}>
         <div><Section title="Best partners" sub="net rating with both on court · min. 60 possessions" />
           <div className="zb-report">{p.partners.length === 0 ? "Not enough possessions yet." : p.partners.map((m) => (
-            <div key={m.license} className="zb-duo"><Link to={`/player/${m.license}?comp=${encodeURIComponent(comp)}`}><img src={m.photo} alt="" /></Link>
-              <div><Link to={`/player/${m.license}?comp=${encodeURIComponent(comp)}`}>{m.name}</Link><small>{m.poss} possessions together</small></div>
+            <div key={m.license} className="zb-duo"><Link to={`/player/${m.license}?${q(p.team)}`}><img src={m.photo} alt="" /></Link>
+              <div><Link to={`/player/${m.license}?${q(p.team)}`}>{m.name}</Link><small>{m.poss} possessions together</small></div>
               <b style={{ color: m.net >= 0 ? GOOD : BAD }}>{sgn(m.net)}</b></div>))}</div></div>
         <div><Section title="Points by game phase" sub="share of her points vs league players" />
           <div className="zb-chart"><Plot fig={p.phases} /></div></div>

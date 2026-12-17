@@ -238,3 +238,6 @@ button.mx-chip.on { border-color: var(--red); background: #F7E3E6; color: var(--
 @media (max-width: 1000px) { .zb-homegrid, .zb-two, .zb-ctx { grid-template-columns: 1fr; } .zb-gfilter { margin-left: 0; } }
 .zb-pagebar .zb-back { margin: 0; }
 .zb-stats td.pc { min-width: 180px; }
+
+/* player who changed team mid-season: switch between her teams */
+.zb-pteams { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 13px; color: var(--muted, #6B5E60); }
