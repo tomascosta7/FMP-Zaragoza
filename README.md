@@ -12,7 +12,9 @@ pre-game and post-game reports across the five phases of the game, built on even
 ```
 data/raw/feb/<game_id>/   raw JSON from the FEB live-stats pages (not in git)
 data/processed/           clean CSVs (not in git)
-src/scrapers/             data collection (feb_calendar.py, feb_scraper.py, feb_player_photos.py, feb_player_bio.py)
+src/scrapers/             data collection (FEB: feb_calendar, feb_scraper, feb_player_photos, feb_player_bio;
+                          FIBA: fiba_scraper, fiba_photos, fiba_player_bio)
+studio/                   the app: React + Vite frontend, Flask backend
 src/parse_feb.py          raw JSON -> CSV (play-by-play, shots, box score)
 src/possessions.py        possessions, team-game stats, lineups (see docs/data_notes.md)
 notebooks/                exploration and analysis (01_exploracao_zaragoza.ipynb)
@@ -73,14 +75,16 @@ bash tools/install_daily_update.sh         # schedule it daily at 08:00 (macOS l
 bash tools/install_daily_update.sh --remove
 ```
 
-## App (prototype)
+## App (React + TypeScript + Vite frontend, Flask API)
 
 ```bash
-streamlit run app/app.py
+conda activate zgz-tracking
+python studio/backend/app.py        # http://localhost:5050
 ```
 
-Team scouting view: league-percentile profile, interactive shot chart with zone efficiency,
-lineup ratings and game log. Filters: team, games, players, zones.
+One app, one origin: Flask serves the API (`/api/...`) and the React build (`studio/frontend/dist`).
+Analysis area (Zaragoza home, Competitors, player pages) next to the Tracking Studio. Details and how to
+rebuild the interface: `studio/README.md`.
 
 ## Data sources
 

@@ -1,7 +1,7 @@
 """Analysis API: Casademont Zaragoza home, competitors and team analysis (formerly the Streamlit app).
 
 All numbers come from src/ (team_data, metrics, shots, player_stats, player_bio); charts are built
-here as Plotly figures (club template from app/ui.py) and sent as JSON, drawn with plotly.js.
+here as Plotly figures (club template from plot_theme.py) and sent as JSON, drawn with plotly.js.
 Images (crests, logos, photos) are served by URL so the JSON stays small.
 """
 from __future__ import annotations
@@ -17,11 +17,10 @@ from flask import Blueprint, Response, abort, jsonify, request
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "app"))
 import media  # noqa: E402
 import player_bio  # noqa: E402
 import team_data as td  # noqa: E402
-import ui  # noqa: E402  (palette + Plotly template "zgz"; no Streamlit inside)
+import plot_theme as ui  # noqa: E402  (club palette + Plotly template "zgz")
 from court import HALF, WIDTH, plotly_court_shapes  # noqa: E402
 from metrics import context_points, league_profile, lineup_ratings, phase_table, season_table  # noqa: E402
 from shots import ZONES, zone_table  # noqa: E402

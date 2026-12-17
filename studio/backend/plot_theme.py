@@ -1,7 +1,7 @@
 """Look and feel of the app: club colours, Plotly template and the HTML components
 (banner, KPI cards, next-match card, standings table, section titles, report bars).
 
-Theme colours and fonts are set in .streamlit/config.toml; this module adds what the theme cannot do.
+Club palette and the Plotly template "zgz" used by the analysis API (studio/backend/analysis.py).
 """
 from __future__ import annotations
 

@@ -6,6 +6,8 @@
 Sources (joined on the FEB player id, never on names):
   1. data/manual/player_bio.csv            filled by hand (wins when it has a value)
   2. data/processed/feb/player_bio_feb.csv from src/scrapers/feb_player_bio.py
+  3. data/processed/fiba/player_bio_fiba.csv from src/scrapers/fiba_player_bio.py (EuroLeague Women,
+     keyed by the FIBA licence; only fills what 1 and 2 leave empty for players of both competitions)
 A missing value stays None (shown as "–"), never zero. `source` says where each row came from.
 """
 from __future__ import annotations
@@ -20,6 +22,24 @@ ROOT = Path(__file__).resolve().parents[1]
 MANUAL = ROOT / "data" / "manual" / "player_bio.csv"
 FEB = ROOT / "data" / "processed" / "feb" / "player_bio_feb.csv"
 FEB_IDS = ROOT / "data" / "processed" / "feb" / "player_ids.csv"
+FIBA = ROOT / "data" / "processed" / "fiba" / "player_bio_fiba.csv"
+_IOC = {  # FIBA nationality codes -> English names (as in the manual file)
+    "ESP": "Spain", "USA": "United States", "FRA": "France", "GER": "Germany", "ITA": "Italy", "POR": "Portugal",
+    "GBR": "United Kingdom", "IRL": "Ireland", "BEL": "Belgium", "NED": "Netherlands", "SWE": "Sweden",
+    "NOR": "Norway", "FIN": "Finland", "DEN": "Denmark", "POL": "Poland", "CZE": "Czech Republic",
+    "SVK": "Slovakia", "HUN": "Hungary", "ROU": "Romania", "BUL": "Bulgaria", "SRB": "Serbia", "CRO": "Croatia",
+    "SLO": "Slovenia", "BIH": "Bosnia and Herzegovina", "MNE": "Montenegro", "MKD": "North Macedonia",
+    "GRE": "Greece", "TUR": "Turkey", "RUS": "Russia", "UKR": "Ukraine", "BLR": "Belarus", "LAT": "Latvia",
+    "LTU": "Lithuania", "EST": "Estonia", "ISR": "Israel", "SUI": "Switzerland", "AUT": "Austria",
+    "CAN": "Canada", "MEX": "Mexico", "BRA": "Brazil", "ARG": "Argentina", "URU": "Uruguay", "CHI": "Chile",
+    "COL": "Colombia", "VEN": "Venezuela", "DOM": "Dominican Republic", "PUR": "Puerto Rico", "CUB": "Cuba",
+    "NGR": "Nigeria", "SEN": "Senegal", "MLI": "Mali", "CMR": "Cameroon", "CIV": "Ivory Coast",
+    "GEQ": "Equatorial Guinea", "CPV": "Cape Verde", "ANG": "Angola", "COD": "DR Congo", "CGO": "Congo",
+    "MAR": "Morocco", "EGY": "Egypt", "AUS": "Australia", "NZL": "New Zealand", "JPN": "Japan", "CHN": "China",
+    "KOR": "South Korea", "CYP": "Cyprus", "LUX": "Luxembourg", "ISL": "Iceland", "GEO": "Georgia",
+    "ARM": "Armenia", "AZE": "Azerbaijan", "KAZ": "Kazakhstan", "ALB": "Albania", "KOS": "Kosovo",
+    "MDA": "Moldova", "JAM": "Jamaica", "BAH": "Bahamas", "HAI": "Haiti", "GHA": "Ghana", "RSA": "South Africa",
+}
 
 POSITIONS = {"PG": "Point guard", "SG": "Shooting guard", "SF": "Small forward", "PF": "Power forward", "C": "Center"}
 _FEB_POS = {"base": "PG", "escolta": "SG", "alero": "SF", "ala-pivot": "PF", "ala pivot": "PF", "pivot": "C",
@@ -135,6 +155,25 @@ def _load(_m1: float, _m2: float) -> dict[str, dict]:
     return out
 
 
+@lru_cache(maxsize=4)
+def _load_fiba(_m: float) -> dict[str, dict]:
+    out = {}
+    for r in _rows(FIBA):
+        if r.get("status") != "ok":
+            continue
+        nat = [c for c in (r.get("nationalities") or "").split("/") if c]
+        bd = r.get("birth_date") or None
+        out[str(r["license"])] = {
+            "player_id": None, "full_name": None, "position": norm_position(r.get("position")),
+            "height_cm": _num(r.get("height_cm")), "weight_kg": None, "birth_date": bd,
+            "birth_year": _num((bd or "")[:4]), "birth_place": None,
+            "nationality": " / ".join(_IOC.get(c, c) for c in nat) or None, "source": "fiba"}
+    for row in out.values():
+        row["age"] = _age(row.get("birth_date"), row.get("birth_year"))
+        row["position_name"] = POSITIONS.get(row.get("position") or "", row.get("position"))
+    return out
+
+
 def all_bios() -> dict[str, dict]:
     return _load(_mt(MANUAL), _mt(FEB))
 
@@ -149,14 +188,30 @@ def _lic(_m: float) -> dict[str, str]:
 
 
 def bio_by_license(license) -> dict | None:
-    """App (Streamlit) players are keyed by FEB licence; the bio is keyed by FEB player id."""
+    """App players are keyed by licence (FEB or FIBA); the bio is keyed by FEB player id."""
     if license in (None, ""):
         return None
-    pid = _lic(_mt(FEB_IDS)).get(str(license).strip())
+    lic = str(license).strip()
+    pid = _lic(_mt(FEB_IDS)).get(lic)
     if not pid:
         import crosscomp  # EuroLeague Women player who also plays in LF Endesa
-        pid = crosscomp.feb_player_id_for_fiba(str(license).strip())
-    return bio_by_player_id(pid) if pid else None
+        pid = crosscomp.feb_player_id_for_fiba(lic)
+    feb = bio_by_player_id(pid) if pid else None
+    fiba = _load_fiba(_mt(FIBA)).get(lic)
+    if not fiba:
+        return feb
+    if not feb:
+        return fiba
+    merged = dict(feb)  # manual / FEB first; FIBA only fills the gaps
+    for k, v in fiba.items():
+        if merged.get(k) in (None, "") and v not in (None, ""):
+            merged[k] = v
+            merged["source"] = f"{feb.get('source')}+fiba"
+    if merged.get("birth_date") and merged.get("birth_year") and merged["birth_date"][:4] != str(merged["birth_year"]):
+        merged["birth_date"] = None  # FIBA date contradicts the manual / FEB birth year: keep the year
+    merged["age"] = _age(merged.get("birth_date"), merged.get("birth_year"))
+    merged["position_name"] = POSITIONS.get(merged.get("position") or "", merged.get("position"))
+    return merged
 
 
 def bio_line(b: dict | None, sep: str = " · ") -> str:

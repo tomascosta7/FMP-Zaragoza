@@ -1,6 +1,6 @@
 """Team / player data for the analysis app (no UI code: used by the Flask API).
 
-Same logic as the former Streamlit app (app/core.py), cached with lru_cache instead of st.cache_data.
+Data loading for the React + Flask app, cached with lru_cache instead of st.cache_data.
 """
 from __future__ import annotations
 
