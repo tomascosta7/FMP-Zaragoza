@@ -41,3 +41,5 @@ runs/
 data/update_log/
 data/quarantine/
 *.tsbuildinfo
+assets/teams/crests_manifest.csv
+assets/players/fiba_photos_manifest.csv

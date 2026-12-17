@@ -4,6 +4,7 @@
     python3 src/scrapers/feb_player_photos.py --team 1008630       # one team (Casademont Zaragoza)
     python3 src/scrapers/feb_player_photos.py --team 1008630 --team-page   # + full roster from the FEB team page
     python3 src/scrapers/feb_player_photos.py --dry-run            # list what would be downloaded
+    python3 src/scrapers/feb_player_photos.py --team-page --crests # all teams: photos + rosters + team crests
 
 Run it on the Mac (needs internet). Sources:
   * data/raw/feb/<game>/BoxScore.json  -> FEB player id, name, shirt number, team, photo URL (field "logo")
@@ -13,6 +14,8 @@ Outputs:
   assets/players/<team slug>/<FEB player id>.jpg   (or .png, as served)
   assets/players/photos_manifest.csv               provenance + status of every photo
   data/processed/feb/player_ids.csv                license <-> FEB player id crosswalk
+  assets/teams/<team slug>.png|jpg                 team crest (--crests), from the box score "logo" of each team
+  assets/teams/crests_manifest.csv                 provenance of every crest
 Rules: one request per photo, a pause between requests, existing files are skipped (use --force),
 FEB's generic silhouette (same image for several players) is not saved.
 """
@@ -145,6 +148,61 @@ def _ext(data: bytes, ctype: str) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------- team crests
+CRESTS_DIR = media.ASSETS / "teams"
+CRESTS_MANIFEST = CRESTS_DIR / "crests_manifest.csv"
+
+
+def teams_from_raw() -> dict[str, dict]:
+    """FEB team id -> {team, url} from the header of every downloaded box score."""
+    out = {}
+    for f in sorted(RAW.glob("*/BoxScore.json")):
+        for t in (((_json(f) or {}).get("HEADER") or {}).get("TEAM") or []):
+            tid = str(t.get("id") or "")
+            if tid and t.get("logo"):
+                out[tid] = {"team_id": tid, "team": t.get("name", ""), "url": t["logo"]}
+    return out
+
+
+def download_crests(teams: set[str], force: bool, dry: bool) -> None:
+    CRESTS_DIR.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for tid, v in sorted(teams_from_raw().items(), key=lambda kv: kv[1]["team"]):
+        if teams and tid not in teams:
+            continue
+        slug = media.team_slug(v["team"])
+        if not force and media._find(CRESTS_DIR, [slug]):
+            continue
+        if dry:
+            print(f"  crest {v['team']:32s} {v['url']}")
+            continue
+        rec = {**v, "file": "", "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        try:
+            data, ctype = get(v["url"])
+            ext = _ext(data, ctype)
+            if ext and len(data) >= 500:
+                (CRESTS_DIR / f"{slug}{ext}").write_bytes(data)
+                rec.update(file=f"teams/{slug}{ext}", bytes=len(data), sha1=hashlib.sha1(data).hexdigest(), status="ok")
+            else:
+                rec.update(bytes=len(data), status="not_an_image")
+        except Exception as e:  # noqa: BLE001
+            rec.update(status=f"error: {type(e).__name__}: {e}"[:200])
+        print(f"  crest {rec['status']:12.12s} {v['team']}")
+        rows.append(rec)
+        time.sleep(PAUSE_S)
+    if rows:
+        old = []
+        if CRESTS_MANIFEST.exists():
+            with CRESTS_MANIFEST.open() as fh:
+                old = [r for r in csv.DictReader(fh) if r["team_id"] not in {x["team_id"] for x in rows}]
+        cols = ["team_id", "team", "file", "url", "fetched_at", "bytes", "sha1", "status"]
+        with CRESTS_MANIFEST.open("w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(old + rows)
+    print(f"crests: {sum(r['status'] == 'ok' for r in rows)} downloaded" + ("" if rows else " (all present)"))
+
+
 # ---------------------------------------------------------------- main
 def load_manifest() -> dict[str, dict]:
     if not MANIFEST.exists():
@@ -171,6 +229,7 @@ def main() -> int:
     ap.add_argument("--team-page", action="store_true", help="also read the FEB team page of each --team")
     ap.add_argument("--force", action="store_true", help="download again even if the file exists")
     ap.add_argument("--dry-run", action="store_true", help="only list what would be downloaded")
+    ap.add_argument("--crests", action="store_true", help="also download the team crests to assets/teams/")
     a = ap.parse_args()
 
     xw = crosswalk_from_raw()
@@ -179,9 +238,15 @@ def main() -> int:
 
     known = players_from_raw()
     teams = set(a.team or [])
+    if a.crests:
+        download_crests(teams, a.force, a.dry_run)
+    if a.team_page and not teams:  # every LF Endesa team
+        teams_pages = sorted(teams_from_raw())
+    else:
+        teams_pages = sorted(teams)
     todo = {k: v for k, v in known.items() if not teams or v["team_id"] in teams}
     if a.team_page:
-        for t in sorted(teams):
+        for t in teams_pages:
             for pid, v in players_from_team_page(t, known).items():
                 todo.setdefault(pid, v)
                 time.sleep(PAUSE_S)
