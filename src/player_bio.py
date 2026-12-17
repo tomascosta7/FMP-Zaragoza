@@ -153,6 +153,9 @@ def bio_by_license(license) -> dict | None:
     if license in (None, ""):
         return None
     pid = _lic(_mt(FEB_IDS)).get(str(license).strip())
+    if not pid:
+        import crosscomp  # EuroLeague Women player who also plays in LF Endesa
+        pid = crosscomp.feb_player_id_for_fiba(str(license).strip())
     return bio_by_player_id(pid) if pid else None
 
 

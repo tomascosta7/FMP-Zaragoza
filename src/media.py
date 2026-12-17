@@ -182,7 +182,11 @@ def feb_player_id(license) -> str | None:
     src/scrapers/feb_player_photos.py from the play-by-play (idLicense / idPlayer), IDs only."""
     if license in (None, "") or not FEB_IDS.exists():
         return None
-    return _feb_ids(FEB_IDS.stat().st_mtime).get(str(license))
+    pid = _feb_ids(FEB_IDS.stat().st_mtime).get(str(license))
+    if pid:
+        return pid
+    import crosscomp  # EuroLeague Women player who also plays in LF Endesa
+    return crosscomp.feb_player_id_for_fiba(license)
 
 
 def feb_photo_file(player_id) -> Path | None:
