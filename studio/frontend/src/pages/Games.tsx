@@ -15,37 +15,45 @@ export default function Games() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api.games().then(setGames).catch((e) => setError(String(e))); }, []);
 
+  const STEPS = ["official_only", "synced", "tracked_partial", "tracked"];
   return (
     <>
-      <h1>Games</h1>
-      <p className="sub">Games in the Zaragoza Universe: official play-by-play, broadcast video synced to the game clock and player tracking.</p>
+      <div className="page-head">
+        <div><h1>Tracking Studio</h1>
+          <p className="sub">Official play-by-play, broadcast video synced to the game clock and our own player tracking, game by game.</p></div>
+        <Link to="/new" className="btn">+ New game</Link>
+      </div>
       {error && <div className="card empty">Could not load games: {error}</div>}
       {games && games.length === 0 && <div className="card empty">No games yet. Add one in <Link to="/new">New game</Link>.</div>}
-      <div className="grid-games">
+      <div className="gtiles">
         {games?.map((g) => {
           const st = STATUS[g.status] ?? { label: g.status, cls: "" };
+          const step = Math.max(0, STEPS.indexOf(g.status));
           return (
-            <Link key={g.game_id} to={`/games/${g.game_id}`} className="card game-card">
-              <div className="meta" style={{ alignItems: "center" }}>
-                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <img src={`/api/competitions/${encodeURIComponent(g.competition)}/logo`} alt="" height={22} style={{ borderRadius: 4 }}
-                    onError={(e) => ((e.target as HTMLImageElement).style.display = "none")} />
-                  {g.competition} · {g.date}</span><span>{g.venue}</span></div>
-              <div className="matchup">
-                <div className="team"><Crest teamId={g.home_team_id} name={g.home_team} />{teamShort(g.home_team)}</div>
-                <div className="score">
-                  <span className={g.home_score > g.away_score ? "win" : ""}>{g.home_score}</span>
-                  <span style={{ color: "#bbb" }}> – </span>
-                  <span className={g.away_score > g.home_score ? "win" : ""}>{g.away_score}</span>
+            <Link key={g.game_id} to={`/games/${g.game_id}`} className="gtile">
+              <div className="gtile-top">
+                <div className="gtile-meta">
+                  <img src={`/api/competitions/${encodeURIComponent(g.competition)}/logo`} alt="" onError={(e) => ((e.target as HTMLImageElement).style.display = "none")} />
+                  <span>{g.competition} · {g.date}</span><span className="v">{g.venue}</span>
                 </div>
-                <div className="team"><Crest teamId={g.away_team_id} name={g.away_team} />{teamShort(g.away_team)}</div>
+                <div className="gtile-match">
+                  <div className="t"><Crest teamId={g.home_team_id} name={g.home_team} /><b>{teamShort(g.home_team)}</b></div>
+                  <div className="sc"><span className={g.home_score > g.away_score ? "w" : ""}>{g.home_score}</span><i>–</i>
+                    <span className={g.away_score > g.home_score ? "w" : ""}>{g.away_score}</span></div>
+                  <div className="t"><Crest teamId={g.away_team_id} name={g.away_team} /><b>{teamShort(g.away_team)}</b></div>
+                </div>
               </div>
-              <div className="chips">
-                <span className={`chip ${st.cls}`}>{st.label}</span>
-                <span className="chip">{g.official_events} events</span>
-                <span className="chip">{g.possessions} possessions</span>
-                {g.has_video && <span className="chip red">Video</span>}
-                {g.tracking_frames > 0 && <span className="chip ok">{g.tracking_frames} tracked frames</span>}
+              <div className="gtile-body">
+                <div className="steps">
+                  {["Official data", "Video synced", "Tracking"].map((lab, i) => (
+                    <div key={lab} className={`step ${i <= step - (i === 2 ? 1 : 0) ? "done" : ""}`}><i />{lab}</div>))}
+                </div>
+                <div className="chips">
+                  <span className={`chip ${st.cls}`}>{st.label}</span>
+                  <span className="chip">{g.official_events} events</span>
+                  <span className="chip">{g.possessions} possessions</span>
+                  {g.tracking_frames > 0 && <span className="chip ok">{g.tracking_frames} tracked frames</span>}
+                </div>
               </div>
             </Link>
           );

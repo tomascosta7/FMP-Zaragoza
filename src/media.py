@@ -32,7 +32,7 @@ COMP_SHORT = {"LF Endesa": "LF", "EuroLeague Women": "EW"}
 COMP_COLOR = {"LF Endesa": "#C8102E", "EuroLeague Women": "#1F2A44"}
 # same club, different spelling in FEB and FIBA data -> one crest / one photo folder
 TEAM_ALIASES = {"VALENCIA B.C.": "valencia-basket", "VALENCIA BASKET CLUB": "valencia-basket"}
-TEAM_COLORS = {"casademont-zaragoza": "#9B1B30"}
+TEAM_COLORS = {"casademont-zaragoza": "#9B1B30", "fenerbahce-spor-kulubu": "#0B1F4B"}
 PALETTE = ["#1D4ED8", "#047857", "#7C3AED", "#B45309", "#0F766E", "#BE185D", "#4338CA",
            "#15803D", "#9A3412", "#0369A1", "#6D28D9", "#A16207", "#334155", "#B91C1C"]
 _GENERIC = {"BASKET", "BASKETBALL", "CLUB", "B.C.", "BC", "SPOR", "KULÜBÜ", "KULUBU", "A.C.", "AC", "CS",
@@ -58,10 +58,46 @@ def player_slugs(name: str) -> list[str]:
 
 
 def team_color(team: str) -> str:
+    """Club colour: set by hand in TEAM_COLORS, else the main colour of the club crest, else a palette colour."""
     s = team_slug(team)
     if s in TEAM_COLORS:
         return TEAM_COLORS[s]
-    return PALETTE[int(hashlib.md5(s.encode()).hexdigest(), 16) % len(PALETTE)]
+    crest = _find(ASSETS / "teams", [s])
+    c = _crest_color(str(crest), crest.stat().st_mtime) if crest else None
+    return c or PALETTE[int(hashlib.md5(s.encode()).hexdigest(), 16) % len(PALETTE)]
+
+
+@lru_cache(maxsize=256)
+def _crest_color(path: str, _mtime: float) -> str | None:
+    """Most frequent saturated colour of a crest image, darkened if needed so white text stays readable on it."""
+    try:
+        from PIL import Image
+        im = Image.open(path).convert("RGBA")
+        im.thumbnail((96, 96))
+        counts: dict = {}
+        for r, g, b, a in im.getdata():
+            if a < 200:
+                continue
+            mx, mn = max(r, g, b), min(r, g, b)
+            if mx - mn < 60 or mx < 50 or mn > 225:      # greys, black, white
+                continue
+            k = (r // 24, g // 24, b // 24)
+            counts[k] = counts.get(k, 0) + 1
+        if not counts:
+            return None
+        lum_of = lambda c: (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255  # noqa: E731
+        top = sorted(counts, key=counts.get, reverse=True)[:3]
+        cols = [tuple(v * 24 + 12 for v in k) for k in top]
+        # prefer a colour that is already dark enough (e.g. navy over yellow), if it is a real part of the crest
+        dark = [c for c, k in zip(cols, top) if lum_of(c) <= 0.45 and counts[k] >= 0.25 * counts[top[0]]]
+        r, g, b = dark[0] if dark else cols[0]
+        lum = lum_of((r, g, b))
+        if lum > 0.45:                                   # too light for white text: darken
+            f = 0.45 / lum
+            r, g, b = (int(v * f) for v in (r, g, b))
+        return f"#{r:02X}{g:02X}{b:02X}"
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def team_initials(team: str) -> str:

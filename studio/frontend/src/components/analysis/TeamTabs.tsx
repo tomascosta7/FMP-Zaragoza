@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Plot from "../Plot";
 import { getJSON, type Fig } from "../../analysisApi";
-import { BAD, Caption, GOOD, MUTED, Section, Segmented, Tabs } from "./Widgets";
+import { BAD, Caption, GOOD, MUTED, PlayerCards, Section, Segmented, Tabs, type CardPlayer } from "./Widgets";
 
 type Q = { comp: string; team: string; games: string };
 type TabKey = "profile" | "roster" | "phases" | "shooting" | "lineups" | "games";
@@ -35,27 +35,14 @@ function Profile({ q }: { q: Q }) {
 }
 
 // ---------------------------------------------------------------- roster
-type RosterP = { license: string; name: string; number: string | null; photo: string; bio: string; poss: number;
-  ortg: number | null; drtg: number | null; net: number | null };
+type RosterP = CardPlayer & { bio: string; poss: number; ortg: number | null; drtg: number | null };
 function Roster({ q }: { q: Q }) {
   const { data, err } = useApi<{ players: RosterP[]; color: string; note: string }>("/api/analysis/team/roster", q);
   if (!data) return <Loading err={err} />;
   return (
     <>
-      <div className="mx-grid">
-        {data.players.map((p) => (
-          <Link key={p.license} to={`/player/${p.license}?comp=${encodeURIComponent(q.comp)}&team=${encodeURIComponent(q.team)}`} className="mx-link"><div className="mx-card" style={{ ["--tc" as string]: data.color }}>
-            <span className="net" style={{ color: p.net === null ? MUTED : p.net >= 0 ? GOOD : BAD }}>
-              {p.net === null ? "–" : `${p.net > 0 ? "+" : ""}${p.net.toFixed(1)}`}</span>
-            <img className="ph" src={p.photo} alt={p.name} />
-            <div className="nm">{p.name}</div>
-            <div className="no">{p.number ? `#${p.number}` : " "}</div>
-            <div className="bi">{p.bio || " "}</div>
-            <div className="st"><span><b>{p.poss}</b>poss</span><span><b>{p.ortg?.toFixed(0) ?? "–"}</b>ORtg</span>
-              <span><b>{p.drtg?.toFixed(0) ?? "–"}</b>DRtg</span></div>
-          </div></Link>
-        ))}
-      </div>
+      <PlayerCards players={data.players} color={data.color}
+        href={(p) => `/player/${p.license}?comp=${encodeURIComponent(q.comp)}&team=${encodeURIComponent(q.team)}`} />
       <Caption>{data.note}</Caption>
     </>
   );

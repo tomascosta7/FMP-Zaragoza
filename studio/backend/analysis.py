@@ -26,7 +26,7 @@ from metrics import context_points, league_profile, lineup_ratings, phase_table,
 from shots import ZONES, zone_table  # noqa: E402
 
 bp = Blueprint("analysis", __name__)
-C_TEAM, C_LEAGUE, C_MISS = ui.RED, ui.LEAGUE, "#C9BEC1"
+C_TEAM, C_LEAGUE, C_MISS = ui.RED, ui.LEAGUE, "#BFB0B5"
 
 
 # ---------------------------------------------------------------- helpers
@@ -142,6 +142,23 @@ def meta():
     return jsonify({"default_team": td.DEFAULT_TEAM, "competitions": comps})
 
 
+# ---------------------------------------------------------------- quick search (Cmd+K)
+@bp.get("/api/analysis/search")
+def search_index():
+    """Every team and player of both competitions, for the search box (filtered in the browser)."""
+    items = []
+    for comp in td.COMPETITIONS:
+        season = season_table(td.load(comp)[1])
+        for t in sorted(season.index):
+            items.append({"kind": "team", "comp": comp, "team": t, "label": title(t), "crest": crest_url(t)})
+        pt = td.player_table(comp)
+        for r in pt.itertuples():
+            items.append({"kind": "player", "comp": comp, "team": r.team, "label": media.short_name(r.player),
+                          "team_label": title(r.team), "license": r.license, "photo": photo_url(r.license, comp),
+                          "number": r.number if isinstance(r.number, str) else None})
+    return jsonify({"items": items})
+
+
 # ---------------------------------------------------------------- team header (banner + KPIs + game list)
 @bp.get("/api/analysis/team")
 def team_header():
@@ -247,17 +264,23 @@ def tab_profile():
     team = team_arg(comp)
     season = season_table(td.load(comp)[1])
     prof = league_profile(season, team).iloc[::-1]
-    fig = go.Figure(go.Bar(
-        x=prof["percentile"], y=prof["label"], orientation="h",
-        marker=dict(color=[ui.tier_color(v) for v in prof["percentile"]], cornerradius=6),
-        text=prof["value_fmt"] + "  ·  #" + prof["rank"].astype(str), textposition="outside",
+    fig = go.Figure(go.Bar(x=[100] * len(prof), y=prof["label"], orientation="h", hoverinfo="skip", showlegend=False,
+                           marker=dict(color="#F3ECEA", cornerradius=8)))
+    fig.add_trace(go.Bar(
+        x=prof["percentile"], y=prof["label"], orientation="h", showlegend=False,
+        marker=dict(color=[ui.tier_color(v) for v in prof["percentile"]], cornerradius=8),
+
         customdata=prof[["value_fmt", "rank", "n", "league_median_fmt"]],
         hovertemplate="<b>%{y}</b><br>Value: %{customdata[0]}<br>Rank: %{customdata[1]} of %{customdata[2]}"
                       "<br>League median: %{customdata[3]}<br>Percentile: %{x:.0f}<extra></extra>"))
+    fig.add_trace(go.Scatter(x=[101] * len(prof), y=prof["label"], mode="text", showlegend=False, hoverinfo="skip",
+                             text="<b>" + prof["value_fmt"] + "</b>  #" + prof["rank"].astype(str),
+                             textposition="middle right", textfont=dict(color=ui.INK, size=12), cliponaxis=False))
     fig.add_vline(x=50, line_dash="dash", line_color=C_LEAGUE, annotation_text="league median",
                   annotation_position="top right", annotation_font_color=C_LEAGUE)
-    fig.update_layout(height=520, margin=dict(l=10, r=30, t=30, b=64),
-                      xaxis=dict(range=[0, 125], title=f"Percentile in {comp} (100 = best)", tickvals=[0, 25, 50, 75, 100]))
+    fig.update_layout(height=540, margin=dict(l=10, r=20, t=30, b=56), barmode="overlay", bargap=0.38,
+                      xaxis=dict(range=[0, 124], title=f"Percentile in {comp} (100 = best)", tickvals=[0, 25, 50, 75, 100],
+                                 showgrid=False))
     return jsonify({"fig": fig_json(fig),
                     "note": "Season totals, all games. Ratings per 100 possessions; possessions built from play-by-play."})
 
@@ -281,15 +304,25 @@ def tab_roster():
     ro["poss"] = ro["off_poss"] + ro["def_poss"]
     ro = ro[ro.index.isin(players.loc[players["team"] == team, "license"])].sort_values("poss", ascending=False)
     info = players.drop_duplicates("license").set_index("license")
+    pt = td.player_table(comp)
+    season = pt[pt["team"] == team].drop_duplicates("license").set_index("license")
+    one = lambda v: None if pd.isna(v) else round(float(v), 1)  # noqa: E731
     out = []
     for lic, r in ro.iterrows():
         p = info.loc[lic] if lic in info.index else None
+        sp = season.loc[lic] if lic in season.index else None
+        bio = player_bio.bio_by_license(lic) or {}
         out.append({"license": lic, "name": media.short_name(p["player"]) if p is not None else lic,
                     "number": p["number"] if p is not None and isinstance(p["number"], str) else None,
                     "photo": photo_url(lic, comp), "bio": player_bio.bio_line(player_bio.bio_by_license(lic)) or "",
                     "poss": int(r.poss), "ortg": None if pd.isna(r.ORtg) else round(r.ORtg, 1),
                     "drtg": None if pd.isna(r.DRtg) else round(r.DRtg, 1),
-                    "net": None if (pd.isna(r.Net) or r.poss < 50) else round(r.Net, 1)})
+                    "net": None if (pd.isna(r.Net) or r.poss < 50) else round(r.Net, 1),
+                    "pos": bio.get("position") or "", "gp": int(sp["gp"]) if sp is not None else 0,
+                    "pts": one(sp["pts_pg"]) if sp is not None else None,
+                    "reb": one(sp["reb_pg"]) if sp is not None else None,
+                    "ast": one(sp["ast_pg"]) if sp is not None else None,
+                    "min": one(sp["min_pg"]) if sp is not None else None})
     return jsonify({"players": out, "color": media.team_color(team),
                     "note": "On-court ratings per 100 possessions in the selected games, sorted by possessions played "
                             "(net rating hidden under 50 possessions). Click a player for her full profile."})
@@ -341,6 +374,18 @@ def tab_phases():
                             "(ATO) or first attempt ≤ 8 s after an inbound. League = all games of the competition."})
 
 
+def shot_heat(fig, d, color: str):
+    """Soft heat layer under the shot dots: where the attempts come from (density contour, team colour)."""
+    if len(d) < 40:
+        return
+    r, g, b = (int(color.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    fig.add_trace(go.Histogram2dContour(
+        x=d["cx"], y=d["cy"], ncontours=14, showscale=False, hoverinfo="skip", showlegend=False,
+        contours=dict(coloring="fill", showlines=False), line=dict(width=0),
+        colorscale=[[0, f"rgba({r},{g},{b},0)"], [0.35, f"rgba({r},{g},{b},0.10)"], [1, f"rgba({r},{g},{b},0.5)"]],
+        nbinsx=12, nbinsy=10))
+
+
 # ---------------------------------------------------------------- tab: shooting
 @bp.get("/api/analysis/team/shooting")
 def tab_shooting():
@@ -358,6 +403,7 @@ def tab_shooting():
     if result in ("made", "missed"):
         s = s[s["made"] == (1 if result == "made" else 0)]
     court = go.Figure()
+    shot_heat(court, s, C_TEAM)
     for made, color, name, symbol in [(0, C_MISS, "Missed", "circle-open"), (1, C_TEAM, "Made", "circle")]:
         d = s[s["made"] == made]
         court.add_trace(go.Scattergl(
@@ -367,7 +413,7 @@ def tab_shooting():
                                      "q": d["quarter"], "t": d["time"], "dist": d["dist_m"].round(1)}),
             hovertemplate="<b>%{customdata[0]}</b> · " + name.lower() + "<br>%{customdata[1]} · %{customdata[5]} m"
                           "<br>%{customdata[2]}<br>Q%{customdata[3]} %{customdata[4]}<extra></extra>"))
-    court.update_layout(shapes=plotly_court_shapes("#B89F86", 1.6), height=560, plot_bgcolor="#F7EEE2",
+    court.update_layout(shapes=plotly_court_shapes("#D3C3BE", 1.5), height=560, plot_bgcolor="#FBF7F4",
                         margin=dict(l=0, r=0, t=30, b=0), legend=dict(orientation="h", y=1.04, x=0),
                         xaxis=dict(range=[-0.3, WIDTH + 0.3], visible=False),
                         yaxis=dict(range=[-0.3, HALF + 0.3], visible=False, scaleanchor="x"))
@@ -565,13 +611,14 @@ def player_page():
     # shooting
     s = shots[(shots["license"] == str(pid)) & (shots["team_name"] == team)]
     court = go.Figure()
+    shot_heat(court, s, color)
     for made, col, lab, sym in [(0, C_MISS, "Missed", "circle-open"), (1, color, "Made", "circle")]:
         d = s[s["made"] == made]
         court.add_trace(go.Scattergl(x=d["cx"], y=d["cy"], mode="markers", name=lab,
                                      marker=dict(color=col, size=9, symbol=sym, line=dict(width=1, color="white" if made else col)),
                                      customdata=d[["zone", "dist_m"]].round(1),
                                      hovertemplate="%{customdata[0]} · %{customdata[1]} m<extra>" + lab + "</extra>"))
-    court.update_layout(shapes=plotly_court_shapes("#B89F86", 1.6), height=520, plot_bgcolor="#F7EEE2",
+    court.update_layout(shapes=plotly_court_shapes("#D3C3BE", 1.5), height=520, plot_bgcolor="#FBF7F4",
                         margin=dict(l=0, r=0, t=30, b=0), legend=dict(orientation="h", y=1.05, x=0),
                         xaxis=dict(range=[-0.3, WIDTH + 0.3], visible=False),
                         yaxis=dict(range=[-0.3, HALF + 0.3], visible=False, scaleanchor="x"))

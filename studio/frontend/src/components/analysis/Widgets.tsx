@@ -1,5 +1,6 @@
 // Club-styled building blocks of the Analysis area (ported from app/ui.py).
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import type { Kpi, NextGame, StandingRow, TeamHeader } from "../../analysisApi";
 
 export const GOOD = "#15803D", BAD = "#C2410C", MUTED = "#7A6E72", RED = "#C8102E", MAROON = "#4A152E";
@@ -71,7 +72,7 @@ export function KpiCards({ kpis, n }: { kpis: Kpi[]; n: number }) {
     <div className="zb-kpis">
       {kpis.map((k) => (
         <div key={k.label} className="zb-kpi">
-          <div className="zb-kpi-top"><span>{k.label}</span><RankBadge rank={k.rank} n={n} /></div>
+          <div className="zb-kpi-top"><span>{k.label}</span>{k.rank > 0 && <RankBadge rank={k.rank} n={n} />}</div>
           <div className="zb-kpi-val">{k.value}</div>
           <Spark values={k.spark} />
         </div>
@@ -164,4 +165,93 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 
 export function Caption({ children }: { children: ReactNode }) {
   return <div className="zb-caption">{children}</div>;
+}
+
+// ---------------------------------------------------------------- matchday hero (next game, broadcast style)
+const MONTHS: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function kickoff(when: string): Date | null {
+  let m = when.match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);            // FEB: "Sáb 19/12/2026 21:00"
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]);
+  m = when.match(/(\d{1,2})\s+([A-Za-z]{3})\w*\s+(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/); // FIBA: "Thu 07 Jan 2027 20:00"
+  if (m && MONTHS[m[2].toLowerCase()] !== undefined)
+    return new Date(+m[3], MONTHS[m[2].toLowerCase()], +m[1], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0);
+  return null;
+}
+const LOWER_BETTER = new Set(["Def. rating", "Turnover %"]);
+
+export function MatchHero({ g, team, teamCrest, comp, record, onScout }: {
+  g: NextGame; team: string; teamCrest: string; comp: string; record?: string; onScout: () => void;
+}) {
+  const ko = kickoff(g.when);
+  const ms = ko ? ko.getTime() - Date.now() : null;
+  const d = ms !== null && ms > 0 ? Math.floor(ms / 864e5) : g.days ?? null;
+  const h = ms !== null && ms > 0 ? Math.floor((ms % 864e5) / 36e5) : null;
+  const us = { name: team, crest: teamCrest, sub: record ?? "" };
+  const them = { name: g.opp_name, crest: g.opp_crest, sub: g.opp_pos ? `#${g.opp_pos} in the table` : "" };
+  const [left, right] = g.home_game ? [us, them] : [them, us];
+  const rows = (g.compare ?? []).filter(([lab]) => lab !== "Position").map(([lab, a, b]) => {
+    const x = parseFloat(a), y = parseFloat(b);
+    const aWins = LOWER_BETTER.has(lab) ? x <= y : x >= y;
+    const gap = Math.abs(x - y) / (Math.abs(x) + Math.abs(y) || 1);
+    const loser = Math.max(12, Math.round(100 * (1 - gap)));
+    return { lab, a, b, wa: aWins ? 100 : loser, wb: aWins ? loser : 100, aWins };
+  });
+  return (
+    <section className="hero">
+      <div className="hero-top">
+        <span className="hero-kicker">Next match · {comp}{g.phase ? ` · ${g.phase}` : ""} · Round {g.round}</span>
+        <span className="hero-pill">{g.when}</span>
+      </div>
+      <div className="hero-teams">
+        <div className="hero-team"><img src={left.crest} alt="" /><div><b>{left.name}</b><small>{left.sub}</small></div></div>
+        <div className="hero-clock">
+          {d !== null && <div className="hero-count">{d}<small>D</small>{h !== null && <>{String(h).padStart(2, "0")}<small>H</small></>}</div>}
+          <span>{d === 0 ? "Game day" : "to tip-off"}</span>
+          <button className="hero-btn" onClick={onScout}>Scout {g.opp_name} →</button>
+        </div>
+        <div className="hero-team right"><div><b>{right.name}</b><small>{right.sub}</small></div><img src={right.crest} alt="" /></div>
+      </div>
+      {rows.length > 0 && (
+        <div className="hero-duel">
+          {rows.map((r) => (
+            <div key={r.lab} className="duel-row">
+              <b className={r.aWins ? "w" : ""}>{r.a}</b>
+              <div className="bar l"><i style={{ width: `${r.wa}%` }} className={r.aWins ? "w" : ""} /></div>
+              <span>{r.lab}</span>
+              <div className="bar r"><i style={{ width: `${r.wb}%` }} className={r.aWins ? "" : "w"} /></div>
+              <b className={r.aWins ? "" : "w"}>{r.b}</b>
+            </div>
+          ))}
+          <div className="duel-legend"><span>{team}</span><span>{g.opp_name}</span></div>
+        </div>)}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- player cards ("cromo" style)
+export type CardPlayer = { license: string; name: string; number: string | null; photo: string; pos?: string;
+  pts?: number | null; reb?: number | null; ast?: number | null; net?: number | null; gp?: number };
+export function PlayerCards({ players, color, href }: { players: CardPlayer[]; color: string; href: (p: CardPlayer) => string }) {
+  const f = (v?: number | null) => (v === null || v === undefined ? "–" : v.toFixed(1));
+  return (
+    <div className="pcards">
+      {players.map((p) => (
+        <Link key={p.license} to={href(p)} className="pcard" style={{ ["--tc" as string]: color }}>
+          <div className="pcard-top">
+            <span className="pcard-no">{p.number ?? ""}</span>
+            {p.pos && <span className="pcard-pos">{p.pos}</span>}
+            {p.net !== undefined && p.net !== null && <span className={`pcard-net ${p.net >= 0 ? "up" : "down"}`}
+              title="On-court net rating">{p.net > 0 ? "+" : ""}{p.net.toFixed(1)}</span>}
+            <img src={p.photo} alt={p.name} loading="lazy" />
+          </div>
+          <div className="pcard-body">
+            <b>{p.name}</b>
+            <div className="pcard-st">
+              <span><b>{f(p.pts)}</b>PTS</span><span><b>{f(p.reb)}</b>REB</span><span><b>{f(p.ast)}</b>AST</span>
+            </div>
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
 }

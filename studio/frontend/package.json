@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/archivo-narrow": "^5.3.1",
     "plotly.js-dist-min": "^3.7.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

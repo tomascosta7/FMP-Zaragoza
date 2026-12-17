@@ -80,18 +80,22 @@ export default function PlayerPage() {
           <Segmented options={p.teams.map((t) => [t.team, `${t.name} · ${t.gp} G`] as [string, string])}
             value={p.team} onChange={(t) => go(p.license, t)} />
         </div>)}
-      <div className="zb-banner zb-pbanner" style={{ ["--c1" as string]: c1, ["--c2" as string]: c2 }}>
-        <div className="zb-pphoto"><img src={p.photo} alt={p.name} /></div>
-        <div className="zb-banner-main">
-          <div className="zb-kicker zb-pteam"><img src={p.crest} alt="" />{p.team_name}</div>
-          <div className="zb-title">{p.name} {p.number && <span className="zb-pnum">#{p.number}</span>}</div>
-          {p.full_name && <div className="zb-fullname">{p.full_name}</div>}
-          <div className="zb-comp"><img src={p.comp_logo} alt="" />{comp} · 2026-27</div>
-          <div className="zb-bio">{p.bio.map((b) => <span key={b.label}><small>{b.label}</small>{b.value}</span>)}</div>
+      <section className="phero" style={{ ["--c1" as string]: c1, ["--c2" as string]: c2 }}>
+        <div className="phero-main">
+          <div className="phero-team"><img src={p.crest} alt="" />{p.team_name}<span>·</span><img src={p.comp_logo} alt="" className="cl" />{comp} 2026–27</div>
+          <h1 className="phero-name">{p.name}</h1>
+          {p.full_name && <div className="phero-full">{p.full_name}</div>}
+          <div className="phero-bio">{p.bio.map((b) => <span key={b.label}><small>{b.label}</small>{b.value}</span>)}</div>
+          <div className="phero-stats">
+            {p.kpis.slice(0, 3).map((k) => <div key={k.label}><b>{k.value}</b><small>{k.label} / G</small></div>)}
+            {p.chips.map((c) => <div key={c.label} className="sm"><b>{c.value}</b><small>{c.label}</small></div>)}
+          </div>
         </div>
-        <div className="zb-banner-side"><div className="zb-chips">
-          {p.chips.map((c) => <div key={c.label} className="zb-chip"><span>{c.label}</span><b>{c.value}</b></div>)}</div></div>
-      </div>
+        <div className="phero-photo">
+          {p.number && <span className="phero-no">{p.number}</span>}
+          <img src={p.photo} alt={p.name} />
+        </div>
+      </section>
       <KpiCards kpis={p.kpis.map((k) => ({ ...k, rank: k.rank ?? 0 }))} n={p.n_ref} />
       <Caption>{p.kpi_note}</Caption>
 

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getJSON, type Home, type Meta, type TeamHeader } from "../analysisApi";
 import TeamTabs from "../components/analysis/TeamTabs";
-import { Banner, Caption, KpiCards, NextMatch, Section, Segmented, Standings, Upcoming } from "../components/analysis/Widgets";
+import { Banner, Caption, KpiCards, MatchHero, PlayerCards, Section, Segmented, Standings, Upcoming, type CardPlayer } from "../components/analysis/Widgets";
 
 export const COMPS = ["LF Endesa", "EuroLeague Women"];
 
@@ -46,6 +46,8 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
   const [home, setHome] = useState<Home | null>(null);
   const [games, setGames] = useState("all");
   const [phase, setPhase] = useState<string | undefined>(undefined);
+  const [roster, setRoster] = useState<{ players: CardPlayer[]; color: string } | null>(null);
+  const [allPlayers, setAllPlayers] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => { getJSON<Meta>("/api/analysis/meta").then(setMeta).catch((e) => setErr(String(e))); }, []);
@@ -64,6 +66,12 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
     if (mode !== "home") return;
     getJSON<Home>("/api/analysis/home", { comp, phase }).then(setHome).catch((e) => setErr(String(e)));
   }, [comp, mode, phase]);
+
+  useEffect(() => {
+    if (mode !== "home" || !team) return;
+    setRoster(null);
+    getJSON<{ players: CardPlayer[]; color: string }>("/api/analysis/team/roster", { comp, team }).then(setRoster).catch(() => {});
+  }, [comp, team, mode]);
 
   const scout = (opp: string) => nav(`/competitors?comp=${encodeURIComponent(comp)}&team=${encodeURIComponent(opp)}`);
   const pickTeam = (t: string) => { const n = new URLSearchParams(sp); n.set("team", t); setSp(n); };
@@ -84,18 +92,25 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
       {err && <div className="zb-loading">Could not load: {err}</div>}
       {!head ? <div className="zb-loading">Loading…</div> : <>
         <Banner h={head} />
+
+        {mode === "home" && home && home.next.length > 0 && (
+          <MatchHero g={home.next[0]} team={head.name} teamCrest={head.crest} comp={comp}
+            record={head.chips.filter((c) => c.label === "Record" || c.label === "Position").map((c) => `${c.label} ${c.value}`).join(" · ")}
+            onScout={() => scout(home.next[0].opp)} />)}
+
         <KpiCards kpis={head.kpis} n={head.n_teams} />
         <Caption>Season values · rank among the {head.n_teams} {comp} teams · line = 3-game rolling trend</Caption>
 
+        {mode === "home" && roster && roster.players.length > 0 && <>
+          <Section title="The roster" sub="Per game this season · click a player for her full profile"
+            right={roster.players.length > 5 && <button className="zb-link" onClick={() => setAllPlayers(!allPlayers)}>
+              {allPlayers ? "Show top 5" : `All ${roster.players.length} players →`}</button>} />
+          <PlayerCards players={[...roster.players].sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0)).slice(0, allPlayers ? undefined : 5)} color={roster.color}
+            href={(p) => `/player/${p.license}?comp=${encodeURIComponent(comp)}&team=${encodeURIComponent(head.team)}`} />
+        </>}
+
         {mode === "home" && home && (
           <div className="zb-homegrid">
-            <div>
-              <Section title="Next match" />
-              {home.next.length === 0
-                ? <div className="zb-loading">No games scheduled yet in the {comp} calendar.</div>
-                : <NextMatch g={home.next[0]} team={head.name} teamCrest={head.crest} comp={comp} onScout={() => scout(home.next[0].opp)} />}
-              {home.next.length > 1 && <><Section title="Upcoming" /><Upcoming games={home.next.slice(1)} onScout={scout} /></>}
-            </div>
             <div>
               <Section title="Standings" sub={home.standings_title} />
               {home.phases.length > 1 && (
@@ -103,6 +118,12 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
                   value={home.phase ?? home.phases[0].key} onChange={setPhase} />)}
               <Standings rows={home.standings} />
               <Caption>Computed from the play-by-play data (wins, then point differential); official tie-breakers not applied.</Caption>
+            </div>
+            <div>
+              <Section title="Coming up" />
+              {home.next.length === 0
+                ? <div className="zb-loading">No games scheduled yet in the {comp} calendar.</div>
+                : <Upcoming games={home.next.slice(home.next.length > 1 ? 1 : 0)} onScout={scout} />}
             </div>
           </div>)}
 
@@ -116,5 +137,5 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
 }
 
 function ScoutingNote() {
-  return <Caption>Scouting report (strengths, weaknesses, game phases, key players) comes in the next step of the migration.</Caption>;
+  return null;
 }

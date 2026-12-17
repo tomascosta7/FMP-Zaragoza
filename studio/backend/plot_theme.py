@@ -14,25 +14,26 @@ import plotly.io as pio
 import media
 
 # ---------------------------------------------------------------- palette (Casademont Zaragoza)
-MAROON, MAROON_2, RED, RED_SOFT = "#4A152E", "#6B1E3F", "#C8102E", "#F7E3E6"
+MAROON, MAROON_2, RED, RED_SOFT = "#5A0F1F", "#7A1A30", "#C8102E", "#F7E3E6"
 INK, MUTED, LINE, BG = "#22181C", "#7A6E72", "#E8E1DD", "#F6F3F1"
-LEAGUE = "#8E9BB0"          # league / comparison series
-GOOD, MID, BAD = "#15803D", "#D97706", "#C2410C"
-HEAD_FONT = "'Barlow Condensed', Inter, sans-serif"
+LEAGUE = "#BCAEB3"          # league / comparison series (warm grey)
+GOOD, MID, BAD = "#1E7A4F", "#D9962B", "#C2410C"
+HEAD_FONT = "Archivo, Inter, sans-serif"
 
 # ---------------------------------------------------------------- Plotly template
 pio.templates["zgz"] = go.layout.Template(layout=dict(
-    font=dict(family="Inter, sans-serif", size=13, color=INK),
-    title=dict(font=dict(family=HEAD_FONT, size=20, color=INK), x=0, xanchor="left"),
+    font=dict(family="Archivo, Inter, sans-serif", size=13, color=INK),
+    title=dict(font=dict(family=HEAD_FONT, size=17, color=INK, weight=800), x=0.01, xanchor="left"),
     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
     colorway=[RED, LEAGUE, MAROON, "#E58A97", "#B8A9AE"],
-    xaxis=dict(automargin=True, gridcolor="#EFE9E6", zerolinecolor="#D6CCC8", linecolor=LINE, tickfont=dict(color=MUTED),
+    xaxis=dict(automargin=True, gridcolor="#F2ECEA", zerolinecolor="#D6CCC8", linecolor="rgba(0,0,0,0)", showline=False, tickfont=dict(color=MUTED),
                title=dict(font=dict(color=MUTED, size=12))),
-    yaxis=dict(automargin=True, gridcolor="#EFE9E6", zerolinecolor="#D6CCC8", linecolor=LINE, tickfont=dict(color=MUTED),
+    yaxis=dict(automargin=True, gridcolor="#F2ECEA", zerolinecolor="#D6CCC8", linecolor="rgba(0,0,0,0)", showline=False, tickfont=dict(color=MUTED),
                title=dict(font=dict(color=MUTED, size=12))),
     legend=dict(font=dict(size=12, color=INK), bgcolor="rgba(0,0,0,0)"),
-    hoverlabel=dict(bgcolor="white", bordercolor=LINE, font=dict(family="Inter, sans-serif", size=12, color=INK)),
-    bargap=0.28,
+    hoverlabel=dict(bgcolor="white", bordercolor=LINE, font=dict(family="Archivo, Inter, sans-serif", size=12, color=INK)),
+    bargap=0.3, barcornerradius=7,
+    legend_orientation="h", legend_y=1.08, legend_x=0,
 ))
 pio.templates.default = "zgz"
 
