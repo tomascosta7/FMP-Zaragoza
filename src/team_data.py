@@ -50,7 +50,36 @@ def _load(comp: str, _stamp: float):
     tg["round"] = tg["game_id"].map(rounds)
     shots["round"] = shots["game_id"].map(rounds)
     players["number"] = players["license"].map(jersey_numbers(DATA))
+    scope = competition_teams(comp)
+    if scope:  # EuroLeague Women: only the teams still in the competition (lists, rankings, league averages)
+        # opponents' rows stay (they hold the opponent stats of every game); `in_comp` marks the
+        # competition teams and metrics.season_table keeps only those
+        tg["in_comp"] = tg["team"].isin(scope)
+        players = players[players["team"].isin(scope)].reset_index(drop=True)
     return games, tg, poss, players, shots
+
+
+def competition_teams(comp: str) -> set[str]:
+    """EuroLeague Women: the teams of the latest group stage in the FIBA schedule (12 in the Second
+    Round). The qualifiers are not in the data at all (parse_fiba.py); the teams knocked out in the
+    First Round only appear as opponents (game logs, First Round standings). LF Endesa: no filter."""
+    if comp != "EuroLeague Women":
+        return set()
+    cal = load_calendar(comp)
+    if "phase_order" not in cal.columns:
+        return set()
+    g = cal[cal["group"].notna()].assign(_o=pd.to_numeric(cal["phase_order"], errors="coerce"))
+    last = g[g["_o"] == g["_o"].max()]
+    return set(last["home"]) | set(last["away"])
+
+
+@lru_cache(maxsize=4)
+def _all_team_games(comp: str, _stamp: float) -> pd.DataFrame:
+    """Every team-game, eliminated teams included (for the standings of earlier stages)."""
+    tg = pd.read_csv(_data(comp) / "team_games.csv", dtype={"game_id": str})
+    rounds = load_calendar(comp).set_index("game_id")["round"].to_dict()
+    tg["round"] = tg["game_id"].map(rounds)
+    return tg
 
 
 def jersey_numbers(DATA: Path) -> dict:
@@ -113,7 +142,7 @@ def standings(comp: str, team: str = DEFAULT_TEAM, phase: str | None = None):
     are carried over, as in the official EuroLeague Women standings: the table counts every
     regular-season game played between the teams of the group.
     """
-    tg = load(comp)[1]
+    tg = _all_team_games(comp, _stamp(comp))
     t, title = tg, f"{comp} · regular season"
     phases = standings_phases(comp, team)
     if phases:
@@ -171,7 +200,10 @@ def load_player_games(comp: str) -> pd.DataFrame:
 def _player_table(comp: str, _stamp: float) -> pd.DataFrame:
     import player_stats
     _, tg, _, players, _ = load(comp)
-    sp = player_stats.season_players(load_player_games(comp))
+    pg = load_player_games(comp)
+    comp_ids = tg.loc[tg["in_comp"], "team_id"] if "in_comp" in tg else tg["team_id"]
+    pg = pg[pg["team_id"].astype(str).isin(comp_ids.astype(str))]  # competition teams only
+    sp = player_stats.season_players(pg)
     names = players.drop_duplicates("license").set_index("license")
     tid = tg.drop_duplicates("team_id").assign(team_id=lambda d: d["team_id"].astype(str)).set_index("team_id")["team"]
     sp["player"] = sp["license"].map(names["player"])

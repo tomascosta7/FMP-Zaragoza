@@ -54,3 +54,12 @@ Possessions per team-game: 73.9 on average; own vs opponent possessions differ b
 - Standings are per group stage (default: the latest stage Zaragoza plays in). Second Round tables count
   every regular-season game between the six teams of the group, i.e. the First Round games between teams
   of the same group are carried over (official EuroLeague Women format; to confirm against the FIBA table).
+
+## EuroLeague Women scope — 17 Dec 2026
+
+- Only the competition itself: First Round, Second Round and the play-offs. The 8 qualifier games
+  (September) are left out by `parse_fiba.py` (raw files kept; old CSVs moved to
+  `data/processed/fiba/excluded_qualifiers/`). Matchday 1 = first First Round week.
+- Teams: the 12 of the latest group stage (Second Round). Competitor list, rankings, percentiles and
+  league averages use these 12. The 4 teams knocked out in the First Round stay only as opponents
+  (their games against the 12 count, as in the official season stats) and in the First Round standings.

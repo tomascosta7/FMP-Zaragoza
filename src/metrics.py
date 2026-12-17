@@ -47,6 +47,8 @@ def season_table(team_games: pd.DataFrame) -> pd.DataFrame:
         "DRB%": s.dreb / (s.dreb + s.o_oreb), "Opp FTr": s.o_ftm / s.o_fga,
     })
     out["Net"] = out["ORtg"] - out["DRtg"]
+    if "in_comp" in team_games:  # EuroLeague Women: teams knocked out are opponents only, not ranked
+        out = out[out.index.isin(team_games.loc[team_games["in_comp"], "team"])]
     return out
 
 

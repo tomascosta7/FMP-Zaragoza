@@ -54,7 +54,8 @@ def comp_arg() -> str:
 
 def team_arg(comp: str) -> str:
     team = request.args.get("team", td.DEFAULT_TEAM)
-    if team not in set(td.load(comp)[1]["team"]):
+    tg = td.load(comp)[1]
+    if team not in set(tg.loc[tg["in_comp"], "team"] if "in_comp" in tg else tg["team"]):
         abort(404, f"team {team} not in {comp}")
     return team
 
@@ -63,14 +64,19 @@ def title(t: str) -> str:
     return " ".join(str(t).split()).title()
 
 
+# Images are cached by the browser for an hour; this version changes on every app start, so new
+# photos / crests show up after a restart without clearing the browser cache.
+IMG_VERSION = str(int(__import__("time").time()))
+
+
 def crest_url(team: str) -> str:
     from urllib.parse import quote
-    return f"/api/analysis/crest?team={quote(team)}"
+    return f"/api/analysis/crest?team={quote(team)}&v={IMG_VERSION}"
 
 
 def photo_url(lic, comp: str) -> str:
     from urllib.parse import quote
-    return f"/api/analysis/photo?lic={quote(str(lic))}&comp={quote(comp)}"
+    return f"/api/analysis/photo?lic={quote(str(lic))}&comp={quote(comp)}&v={IMG_VERSION}"
 
 
 def team_games(comp: str, team: str) -> pd.DataFrame:

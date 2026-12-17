@@ -183,7 +183,9 @@ def main():
                     r = g.loc[gid]
                     rep.lines.append(f"  - {gid}  {r['home']} {r['home_pts']}-{r['away_pts']} {r['away']}")
         # raw downloaded but not converted
-        missing = {x for x in raw_after[i] if x not in game_ids(c) and not list((QUAR / c).glob(f"{x}_*"))}
+        excluded = {f.name.split("_")[0] for f in (PROC / c / "excluded_qualifiers").glob("*_pbp.csv")}
+        missing = {x for x in raw_after[i] if x not in game_ids(c) and x not in excluded
+                   and not list((QUAR / c).glob(f"{x}_*"))}
         for gid in sorted(missing):
             rep.problems.append(f"{COMPS[c]} {gid}: downloaded but not converted to CSV")
 

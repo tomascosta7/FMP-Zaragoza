@@ -188,19 +188,44 @@ def parse_game(d: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict, list]:
     return pbp, shots, game_row, issues
 
 
+def first_round_order() -> int:
+    """roundOrder of the First Round in the FIBA schedule: anything before it is the qualifiers."""
+    sched = json.loads((RAW / "games.json").read_text())
+    orders = [g["round"]["roundOrder"] for g in sched if (g.get("round") or {}).get("roundCode") == "RS-FR"]
+    return min(orders)
+
+
+def in_scope(g: dict, start: int) -> bool:
+    """Only the competition itself (First Round, Second Round, play-offs). The qualifiers are left out."""
+    return (g.get("round") or {}).get("roundOrder", 0) >= start
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     files = sorted(f for f in RAW.glob("*.json") if f.stem.isdigit())
     if not files:
         raise SystemExit(f"No games in {RAW.relative_to(ROOT)} - run src/scrapers/fiba_scraper.py first.")
-    games, problems = [], {}
+    start = first_round_order()
+    games, problems, skipped = [], {}, []
     for f in files:
-        pbp, shots, row, issues = parse_game(json.loads(f.read_text()))
+        d = json.loads(f.read_text())
+        if not in_scope(d["game"], start):
+            skipped.append(f.stem)
+            continue
+        pbp, shots, row, issues = parse_game(d)
         pbp.to_csv(OUT / f"{row['game_id']}_pbp.csv", index=False)
         shots.to_csv(OUT / f"{row['game_id']}_shots.csv", index=False)
         games.append(row)
         if issues:
             problems[row["game_id"]] = issues
+    # CSVs of qualifier games made by an older version: moved out of the analysis folder (kept, not deleted)
+    old = OUT / "excluded_qualifiers"
+    for gid in skipped:
+        for f in OUT.glob(f"{gid}_*.csv"):
+            old.mkdir(exist_ok=True)
+            f.replace(old / f.name)
+    if skipped:
+        print(f"{len(skipped)} qualifier games left out (raw files kept in {RAW.relative_to(ROOT)})")
     games = pd.DataFrame(games)
     games.to_csv(OUT / "games.csv", index=False)
     build_calendar(games)
@@ -227,8 +252,9 @@ def build_calendar(games: pd.DataFrame) -> None:
         raise SystemExit("games.json missing - run src/scrapers/fiba_scraper.py first.")
     rows = []
     scores = games.set_index("game_id")
+    start = first_round_order()
     for g in json.loads(sched.read_text()):
-        if g.get("statusCode") not in ("VALID", "INIT") or g.get("isPostponed"):
+        if g.get("statusCode") not in ("VALID", "INIT") or g.get("isPostponed") or not in_scope(g, start):
             continue
         r = g.get("round") or {}
         gid = str(g["gameId"])
