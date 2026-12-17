@@ -58,6 +58,16 @@ def _load(comp: str, _stamp: float):
     rounds = cal.set_index("game_id")["round"].to_dict()
     tg["round"] = tg["game_id"].map(rounds)
     shots["round"] = shots["game_id"].map(rounds)
+    # one row per player AND team (a player who changed team mid-season, e.g. M. Fasoula from
+    # Athinaikos to USK Praha, belongs to both); the team comes from her games, the name from players.csv
+    pg_file = DATA / "player_games.csv"
+    if pg_file.exists():
+        pg = pd.read_csv(pg_file, usecols=["license", "team_id"], dtype=str).drop_duplicates()
+        tname = tg.drop_duplicates("team_id").assign(team_id=lambda d: d["team_id"].astype(str)).set_index("team_id")["team"]
+        names = players.drop_duplicates("license").set_index("license")["player"]
+        extra = pg.assign(player=pg["license"].map(names), team=pg["team_id"].map(tname)).dropna()
+        players = (pd.concat([players, extra[players.columns]], ignore_index=True)
+                   .drop_duplicates(["license", "team"]).reset_index(drop=True))
     players["number"] = players["license"].map(jersey_numbers(DATA))
     scope = competition_teams(comp)
     if scope:  # EuroLeague Women: only the teams still in the competition (lists, rankings, league averages)
