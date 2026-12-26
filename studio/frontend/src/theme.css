@@ -244,3 +244,4 @@ main h1{font-family:Archivo;font-weight:900;font-size:2.3rem;letter-spacing:-.02
 .toggle button.on{background:var(--red)}
 .kpi{background:var(--soft);border-radius:14px;padding:12px 14px} .kpi b{font-weight:900;font-size:22px;color:var(--maroon)}
 input[type=text],select{border-radius:12px;font-family:Archivo}
+.phero-photo img{box-shadow:none;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))}

@@ -68,10 +68,10 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
   }, [comp, mode, phase]);
 
   useEffect(() => {
-    if (mode !== "home" || !team) return;
-    setRoster(null);
+    if (!team) return;
+    setRoster(null); setAllPlayers(false);
     getJSON<{ players: CardPlayer[]; color: string }>("/api/analysis/team/roster", { comp, team }).then(setRoster).catch(() => {});
-  }, [comp, team, mode]);
+  }, [comp, team]);
 
   const scout = (opp: string) => nav(`/competitors?comp=${encodeURIComponent(comp)}&team=${encodeURIComponent(opp)}`);
   const pickTeam = (t: string) => { const n = new URLSearchParams(sp); n.set("team", t); setSp(n); };
@@ -101,8 +101,8 @@ export default function TeamPage({ mode }: { mode: "home" | "competitors" }) {
         <KpiCards kpis={head.kpis} n={head.n_teams} />
         <Caption>Season values · rank among the {head.n_teams} {comp} teams · line = 3-game rolling trend</Caption>
 
-        {mode === "home" && roster && roster.players.length > 0 && <>
-          <Section title="The roster" sub="Per game this season · click a player for her full profile"
+        {roster && roster.players.length > 0 && <>
+          <Section title={mode === "home" ? "The roster" : "Key players"} sub="Top scorers · per game this season · click a player for her full profile"
             right={roster.players.length > 5 && <button className="zb-link" onClick={() => setAllPlayers(!allPlayers)}>
               {allPlayers ? "Show top 5" : `All ${roster.players.length} players →`}</button>} />
           <PlayerCards players={[...roster.players].sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0)).slice(0, allPlayers ? undefined : 5)} color={roster.color}
