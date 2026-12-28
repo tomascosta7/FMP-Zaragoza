@@ -31,7 +31,7 @@ const COV: Record<string, string> = { drop: "#5A0F1F", switch: "#C8102E", ice: "
   over: "#5A0F1F", under: "#C98A94", denied: "#2F6690", roll: "#5A0F1F", pop: "#C8102E", "short roll": "#D97706", "re-screen": "#8C6A73",
   slip: "#2F6690", other: "#BFB0B5", unsure: "#DDD2D0" };
 
-function useData<T>(path: string, params: Record<string, string>) {
+export function useData<T>(path: string, params: Record<string, string>) {
   const [d, setD] = useState<T | null | undefined>(undefined);
   const key = path + JSON.stringify(params);
   useEffect(() => {

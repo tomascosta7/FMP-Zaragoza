@@ -4,10 +4,11 @@ import { Link } from "react-router-dom";
 import Plot from "../Plot";
 import { getJSON, type Fig } from "../../analysisApi";
 import { BAD, Caption, GOOD, MUTED, PlayerCards, Section, Segmented, Tabs, type CardPlayer } from "./Widgets";
+import { TeamAssists } from "./Assists";
 import { TeamTracking } from "./Tracking";
 
 type Q = { comp: string; team: string; games: string };
-type TabKey = "profile" | "roster" | "phases" | "shooting" | "lineups" | "tracking" | "games";
+type TabKey = "profile" | "roster" | "phases" | "shooting" | "lineups" | "assists" | "tracking" | "games";
 
 function useApi<T>(path: string, params: Record<string, string | undefined>) {
   const [data, setData] = useState<T | null>(null);
@@ -206,13 +207,14 @@ export default function TeamTabs({ q }: { q: Q }) {
   return (
     <>
       <Tabs<TabKey> value={tab} onChange={setTab} tabs={[["profile", "Profile"], ["roster", "Roster"], ["phases", "Game phases"],
-        ["shooting", "Shooting"], ["lineups", "Lineups"], ["tracking", "Tracking"], ["games", "Game log"]]} />
+        ["shooting", "Shooting"], ["lineups", "Lineups"], ["assists", "Assists"], ["tracking", "Tracking"], ["games", "Game log"]]} />
       <div className="zb-tabpanel">
         {tab === "profile" && <Profile q={q} />}
         {tab === "roster" && <Roster q={q} />}
         {tab === "phases" && <Phases q={q} />}
         {tab === "shooting" && <Shooting q={q} />}
         {tab === "lineups" && <Lineups q={q} />}
+        {tab === "assists" && <TeamAssists q={q} />}
         {tab === "tracking" && <TeamTracking comp={q.comp} team={q.team} />}
         {tab === "games" && <GameLog q={q} />}
       </div>

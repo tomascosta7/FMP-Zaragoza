@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import Plot from "../components/Plot";
 import { getJSON, type Fig, type Kpi } from "../analysisApi";
 import { BAD, Caption, GOOD, KpiCards, MAROON, MUTED, RED, Section, Segmented } from "../components/analysis/Widgets";
+import { PlayerAssists } from "../components/analysis/Assists";
 import { PlayerTracking } from "../components/analysis/Tracking";
 import { useComp } from "./TeamPage";
 
@@ -119,6 +120,8 @@ export default function PlayerPage() {
         <div><div className="zb-chart"><Plot fig={p.court} /></div><Caption>{p.shot_summary}</Caption></div>
         <div style={{ display: "grid", gap: 12 }}><div className="zb-chart"><Plot fig={p.zones} /></div><div className="zb-chart"><Plot fig={p.mix} /></div></div>
       </div>
+
+      <PlayerAssists comp={comp} lic={p.license} color={p.home ? RED : p.color} />
 
       <PlayerTracking comp={comp} lic={p.license} color={p.home ? RED : p.color} name={p.name} />
 
