@@ -5,7 +5,7 @@ Per player (identified) and per unidentified team group:
 - peak speed (95th percentile of the smoothed speed, robust to tracking noise)
 - time and distance in speed zones (walk < 2, jog 2-4, run 4-5.5, sprint > 5.5 m/s;
   our own thresholds, to be checked against women's basketball literature)
-- heatmap (1 x 1 m cells) with the attack always to the right (direction from the official shots)
+- heatmap (1 x 1 m cells) with the attack always to the right (direction from the own possessions of each team)
 Per possession (offensive team):
 - spacing: mean distance to the team centroid and convex hull area of the players on court
 
@@ -49,6 +49,25 @@ def attack_right(gdir: Path) -> dict[tuple[int, int], bool]:
                     out[(team, per)] = out[(team, twin)]
                 elif (team, 1 if per > 2 else 3) in out:
                     out[(team, per)] = not out[(team, 1 if per > 2 else 3)]
+    return out
+
+
+def attack_right_tracking(pt: pd.DataFrame, poss: pd.DataFrame, gdir: Path) -> dict[tuple[int, int], bool]:
+    """Same, in the coordinates of the tracking: where each team spends its own possessions.
+
+    The FEB shot chart is drawn from the other side of the court (turned 180 degrees from the broadcast camera),
+    so the official shots cannot tell the direction for the tracking. They only fill in when nothing is tracked.
+    pt needs team_id, period, x and video_time_ms."""
+    out = {k: not v for k, v in attack_right(gdir).items()}
+    p = poss.dropna(subset=["start_video_ms", "end_video_ms"]).sort_values("start_video_ms")
+    t = pt["video_time_ms"].to_numpy(float)
+    i = np.searchsorted(p["start_video_ms"].to_numpy(float), t, side="right") - 1
+    j = np.clip(i, 0, None)
+    own = (i >= 0) & (t <= p["end_video_ms"].to_numpy(float)[j]) & (p["team_id"].to_numpy(int)[j] == pt["team_id"].to_numpy(int))
+    g = pt[own & pt["period"].notna().to_numpy()]
+    for (team, per), f in g.groupby(["team_id", "period"]):
+        if len(f) >= 500:
+            out[(int(team), int(per))] = bool(f["x"].median() > 14)
     return out
 
 
@@ -131,7 +150,8 @@ def compute(gid: str) -> dict:
     pt = pt[(pt["id_method"] != "referee") & pt["team_id"].notna() & pt["spatial_valid"].fillna(False)]
     pt = pt.merge(fr, on="frame_index", how="left")
     st = step_table(pt)
-    att = attack_right(gdir)
+    poss = pd.read_parquet(gdir / "possessions.parquet")
+    att = attack_right_tracking(st, poss, gdir)
     right = [att.get((int(t), int(p)), True) if pd.notna(p) else True for t, p in zip(st["team_id"], st["period"])]
     st["xa"] = np.where(right, st["x_s"], 28 - st["x_s"])
     st["ya"] = np.where(right, st["y_s"], 15 - st["y_s"])
@@ -145,7 +165,6 @@ def compute(gid: str) -> dict:
     groups = player_metrics(unid.assign(group=unid["team_id"].astype(int)), "group")
     for gr in groups:
         gr["heatmap"] = heatmap(unid[unid["team_id"] == gr["group"]])
-    poss = pd.read_parquet(gdir / "possessions.parquet")
     sp = spacing(pt, poss)
     cov = {"tracked_frames": int(pt["frame_index"].nunique()),
            "tracked_seconds": round(float(st.groupby("frame_index")["dt"].first().clip(upper=0.25).sum()), 1),
