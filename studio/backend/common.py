@@ -5,6 +5,10 @@ import os
 from pathlib import Path
 
 
+# Where game videos may live (besides the path saved when the game was added).
+VIDEO_FOLDERS = [Path(__file__).resolve().parents[2] / "videos", Path.home() / "Documents" / "zaragoza matches"]
+
+
 def map_path(p: str) -> Path:
     """Optional prefix rewrite for file paths (ZGZ_PATH_MAP="from=>to"), e.g. when running in a VM."""
     rule = os.environ.get("ZGZ_PATH_MAP")
@@ -12,7 +16,12 @@ def map_path(p: str) -> Path:
         a, b = rule.split("=>", 1)
         if p.startswith(a):
             p = b + p[len(a):]
-    return Path(p)
+    path = Path(p)
+    if not path.exists():                     # moved: look for the same file name in the known video folders
+        for folder in VIDEO_FOLDERS:
+            if (folder / path.name).exists():
+                return folder / path.name
+    return path
 
 
 # ----------------------------------------------------------------------------- player photos

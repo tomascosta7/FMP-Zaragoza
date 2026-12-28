@@ -45,6 +45,8 @@ def process(gid: str):
     gdir = PROCESSED / "games" / f"game_id={gid}"
     vs = pd.read_parquet(gdir / "video_sources.parquet")
     video = map_path(vs["local_path"].iloc[0])
+    if not video.exists():
+        abort(400, f"Game video not found: {video.name}. Put the file, with this exact name, in Documents/zaragoza matches.")
     fps = float(vs["fps"].iloc[0])
     cal_f = gdir / "camera_calibration.parquet"
     cal = pd.read_parquet(cal_f) if cal_f.exists() else pd.DataFrame()
@@ -53,6 +55,8 @@ def process(gid: str):
         abort(400, "calibrate at least one frame first (Calibration screen)")
     run = WORK / gid / f"run_{int(start_ms)}_{int(end_ms)}"
     run.mkdir(parents=True, exist_ok=True)
+    for old in [*run.glob("det_*.parquet"), *run.glob("motion_*.parquet")]:   # leftovers of a failed run
+        old.unlink()
     seeds = [{"video_ms": float(r.start_video_ms), "H": json.loads(r.h_json)} for r in cal.itertuples()]
     (run / "seeds.json").write_text(json.dumps(seeds))
     f0, f1 = int(start_ms / 1000 * fps), int(end_ms / 1000 * fps)

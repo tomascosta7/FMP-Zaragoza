@@ -6,7 +6,9 @@
    court at every moment, so each chain has only ~5 possible identities.
 3. Jersey OCR: the number on the shirt is read on the clearest frames of the chain and voted
    against the candidates' numbers.
-4. Apply: manual assignments (Review screen) and confident OCR votes are written to
+4. Looks: appearance.py learns each player from the tracks already named (evaluation labels and Review
+   screen) and names the other tracks when it is sure (id_method = appearance).
+5. Apply: manual assignments (Review screen) and confident OCR votes are written to
    player_tracking.player_id (id_method = manual / jersey_ocr / stitched).
 
 Files: data/zaragoza_universe/labels/<game>/identities.json (chains + suggestions)
@@ -21,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -55,7 +58,73 @@ def load_json(p: Path, default):
 
 
 # ----------------------------------------------------------------------------- 1. stitching
-def stitch(pt: pd.DataFrame, max_gap_s: float = 2.0) -> list[list[int]]:
+def track_table(pt: pd.DataFrame) -> pd.DataFrame:
+    """One row per track: team, first/last time (s) and position (m)."""
+    g = pt[pt["team_id"].notna()].sort_values("video_time_ms").groupby("track_id")
+    return pd.DataFrame({"team_id": g["team_id"].first().astype(int), "t0": g["video_time_ms"].min() / 1000,
+                         "t1": g["video_time_ms"].max() / 1000, "x0": g["x"].first(), "y0": g["y"].first(),
+                         "x1": g["x"].last(), "y1": g["y"].last()})
+
+
+# ---- names given by hand, kept as boxes (frame + box + player), so they survive a new tracking run
+def anchors_from_labels(gid: str) -> list[dict]:
+    """Shirt numbers typed on the evaluation frames (labels/<game>/eval)."""
+    d = ldir(gid) / "eval"
+    labels, meta = load_json(d / "labels.json", {}), load_json(d / "frames.json", {})
+    if not labels:
+        return []
+    ros = pd.read_parquet(PROCESSED / "catalog" / "rosters.parquet").query("game_id == @gid")
+    ids = {(int(t), str(j)): int(p) for t, j, p in zip(ros["team_id"], ros["jersey"], ros["player_id"])}
+    opp = next(int(t) for t in ros["team_id"].unique() if int(t) != ZGZ)
+    shift = 1 if meta.get("clip") else 0                   # the test clip starts one frame before its nominal time
+    out = []
+    for t, fr in labels.items():
+        seen: dict = {}
+        for b in fr["boxes"]:
+            if b["cls"] in (0, 1) and b.get("jersey"):
+                seen.setdefault((b["cls"], str(b["jersey"])), []).append(b)
+        for (cls, num), bs in seen.items():                # a number typed twice in a frame is a slip: skip both
+            p = ids.get((ZGZ if cls == 0 else opp, num))
+            if len(bs) == 1 and p:
+                out.append({"frame": round(int(t) / 40) - shift, "box": [bs[0][c] for c in ("x0", "y0", "x1", "y1")],
+                            "player_id": p})
+    return out
+
+
+def names_from_anchors(anchors: list[dict], boxes: pd.DataFrame) -> dict[int, int]:
+    """Anchors -> {track_id: player_id} for the current tracks (IoU >= 0.5, clear majority)."""
+    by = {int(f): g for f, g in boxes[boxes["frame_index"].isin({a["frame"] for a in anchors})].groupby("frame_index")}
+    votes: dict[int, list[int]] = {}
+    for a in anchors:
+        g = by.get(int(a["frame"]))
+        if g is None:
+            continue
+        x0, y0, x1, y1 = a["box"]
+        w = np.clip(np.minimum(g["x1"], x1) - np.maximum(g["x0"], x0), 0, None)
+        h = np.clip(np.minimum(g["y1"], y1) - np.maximum(g["y0"], y0), 0, None)
+        ov = w * h / ((g["x1"] - g["x0"]) * (g["y1"] - g["y0"]) + (x1 - x0) * (y1 - y0) - w * h)
+        if ov.max() >= 0.5:
+            votes.setdefault(int(g.loc[ov.idxmax(), "track_id"]), []).append(int(a["player_id"]))
+    best = {t: max(set(v), key=v.count) for t, v in votes.items()}
+    return {t: p for t, p in best.items() if votes[t].count(p) >= 0.7 * len(votes[t])}
+
+
+def track_anchors(boxes: pd.DataFrame, tracks: list[int], player_id: int, per_track: int = 5) -> list[dict]:
+    out = []
+    for _, g in boxes[boxes["track_id"].isin(tracks)].groupby("track_id"):
+        for r in g.sort_values("frame_index").iloc[np.linspace(0, len(g) - 1, min(per_track, len(g))).astype(int)].itertuples():
+            out.append({"frame": int(r.frame_index), "box": [float(r.x0), float(r.y0), float(r.x1), float(r.y1)],
+                        "player_id": int(player_id)})
+    return out
+
+
+def load_boxes(gid: str) -> pd.DataFrame:
+    fs = sorted((UNIVERSE / "_work" / gid / "boxes").glob("*.parquet"))
+    return pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True) if fs else pd.DataFrame()
+
+
+def stitch(pt: pd.DataFrame, names: dict[int, int] | None = None, max_gap_s: float = 1.5) -> list[list[int]]:
+    names = names or {}
     g = pt.sort_values("video_time_ms").groupby("track_id")
     tr = pd.DataFrame({"team": g["team_id"].first(), "t0": g["video_time_ms"].min(), "t1": g["video_time_ms"].max(),
                        "x0": g["x"].first(), "y0": g["y"].first(), "x1": g["x"].last(), "y1": g["y"].last(),
@@ -67,7 +136,8 @@ def stitch(pt: pd.DataFrame, max_gap_s: float = 2.0) -> list[list[int]]:
         for b, rb in nxt.iterrows():
             gap = (rb.t0 - ra.t1) / 1000
             dist = float(np.hypot(rb.x0 - ra.x1, rb.y0 - ra.y1))
-            if dist <= 1.5 + 7.0 * gap:                    # a player cannot run more than ~7 m/s
+            # Near in time and space, and never two different names (or a named and an unnamed track).
+            if dist <= 1.0 + 4.0 * gap and names.get(int(a)) == names.get(int(b)):
                 cands.append((dist + 2.0 * gap, a, b))
     succ, pred = {}, {}
     for _, a, b in sorted(cands):
@@ -100,6 +170,12 @@ def on_court(lineups: pd.DataFrame, home_id: int, team_id: int, e0: float, e1: f
 _DIG = re.compile(r"\d{1,2}")
 
 
+def tesseract_path() -> str | None:
+    """The OCR program, also in the Homebrew folders (not always on the PATH of the app)."""
+    return shutil.which("tesseract") or next((p for p in ("/opt/homebrew/bin/tesseract", "/usr/local/bin/tesseract")
+                                              if Path(p).exists()), None)
+
+
 def ocr_numbers(crops: list[np.ndarray]) -> list[list[str]]:
     """Read 1-2 digit numbers on torso crops (each tried normal and inverted). Batched like video_sync."""
     th, tw = 90, 120
@@ -120,7 +196,7 @@ def ocr_numbers(crops: list[np.ndarray]) -> list[list[str]]:
                 stack[i * th:(i + 1) * th] = tl
             p = Path(tmp) / "s.png"
             cv2.imwrite(str(p), stack)
-            tsv = subprocess.run(["tesseract", str(p), "-", "--psm", "6", "-c", "tessedit_char_whitelist=0123456789", "tsv"],
+            tsv = subprocess.run([tesseract_path(), str(p), "-", "--psm", "6", "-c", "tessedit_char_whitelist=0123456789", "tsv"],
                                  capture_output=True, text=True).stdout
             for line in tsv.splitlines()[1:]:
                 c = line.split("\t")
@@ -150,20 +226,39 @@ def identify(gid: str, use_ocr: bool, video: Path | None) -> dict:
     home_id = int(games.loc[games["game_id"] == gid, "home_team_id"].iloc[0])
     rosters = pd.read_parquet(PROCESSED / "catalog" / "rosters.parquet")
     jersey = rosters[rosters["game_id"] == gid].set_index("player_id")["jersey"].astype(str).to_dict()
-    chains = stitch(pt)
-
-    boxes = pd.concat([pd.read_parquet(f) for f in sorted((UNIVERSE / "_work" / gid / "boxes").glob("*.parquet"))]) \
-        if (UNIVERSE / "_work" / gid / "boxes").exists() else pd.DataFrame()
+    boxes = load_boxes(gid)
     boxes = boxes[boxes["track_id"].isin(pt["track_id"])] if len(boxes) else boxes
+    if video is None:
+        vs = pd.read_parquet(g / "video_sources.parquet")
+        sys.path.insert(0, str(ROOT / "studio" / "backend"))
+        from common import map_path
+        video = map_path(vs["local_path"].iloc[0])
+
+    # Names given by hand, found again on the current tracks; then the looks of the named players.
+    manual, looks = {}, {}
+    if len(boxes):
+        tr = track_table(pt)
+        ros = rosters[rosters["game_id"] == gid].set_index("player_id")["team_id"].astype(int).to_dict()
+        manual = names_from_anchors(anchors_from_labels(gid), boxes)
+        manual.update(names_from_anchors(load_json(ldir(gid) / "name_anchors.json", []), boxes))   # Review wins
+        manual = {t: p for t, p in manual.items() if t in tr.index and tr.at[t, "team_id"] == ros.get(p)}
+        (ldir(gid) / "assignments.json").write_text(json.dumps({str(t): p for t, p in manual.items()}, indent=1))
+        el = pt.merge(fr[["elapsed_s"]], left_on="frame_index", right_index=True).groupby("track_id")["elapsed_s"].agg(["min", "max"])
+        cand = {int(t): on_court(lineups, home_id, int(tr.at[t, "team_id"]), el.at[t, "min"] - 3, el.at[t, "max"] + 3)
+                for t in tr.index if t in el.index}
+        if len(manual) >= 5:
+            import appearance
+            ids, X = appearance.crop_features(video, boxes, every=3 if len(boxes) < 60000 else 6)
+            looks = appearance.name_tracks(tr, ids, X, manual, cand)
+    (ldir(gid) / "looks.json").write_text(json.dumps({str(t): p for t, p in looks.items()}, indent=1))
+    chains = stitch(pt, {**looks, **manual})
 
     # OCR: pick the clearest (tallest) boxes of every chain, read them in one pass over the video.
     ocr_votes: dict[int, dict[str, int]] = {}
+    if use_ocr and tesseract_path() is None:           # optional step: never stop the pipeline for it
+        print("tesseract not found: shirt numbers are not read, name the players in the Review screen")
+        use_ocr = False
     if use_ocr and len(boxes):
-        if video is None:
-            vs = pd.read_parquet(g / "video_sources.parquet")
-            sys.path.insert(0, str(ROOT / "studio" / "backend"))
-            from common import map_path
-            video = map_path(vs["local_path"].iloc[0])
         picks = []
         for ci, ch in enumerate(chains):
             b = boxes[boxes["track_id"].isin(ch)].assign(h=lambda d: d.y1 - d.y0).nlargest(10, "h")
@@ -171,12 +266,17 @@ def identify(gid: str, use_ocr: bool, video: Path | None) -> dict:
         picks.sort()
         cap = cv2.VideoCapture(str(video))
         crops, owners = [], []
-        cur = None
+        cur = pos = None
         img = None
         for k, (fi, ci, b) in enumerate(picks):
             if fi != cur:
-                cap.set(cv2.CAP_PROP_POS_FRAMES, fi)
+                if pos is None or not 0 <= fi - pos <= 250:   # seek only for long jumps: reading on is much faster
+                    cap.set(cv2.CAP_PROP_POS_FRAMES, fi)
+                else:
+                    for _ in range(fi - pos):
+                        cap.grab()
                 ok, img = cap.read()
+                pos = fi + 1
                 cur = fi if ok else None
             if cur is None:
                 continue
@@ -222,6 +322,7 @@ def apply(gid: str) -> dict:
     pt = pd.read_parquet(g / "player_tracking.parquet")
     ident = load_json(ldir(gid) / "identities.json", {"chains": []})["chains"]
     manual = {int(k): int(v) for k, v in load_json(ldir(gid) / "assignments.json", {}).items()}
+    looks = {int(k): int(v) for k, v in load_json(ldir(gid) / "looks.json", {}).items()}
     pid, how = {}, {}
     for ch in ident:
         chosen = [manual[t] for t in ch["tracks"] if t in manual]
@@ -234,8 +335,9 @@ def apply(gid: str) -> dict:
                 p, m = best["player_id"], "jersey_ocr"
             else:
                 p, m = None, "stitched"
-        for t in ch["tracks"]:
-            pid[t], how[t] = p, m
+        for t in ch["tracks"]:                         # a track named by hand keeps its own name
+            pid[t], how[t] = ((manual[t], "manual") if t in manual else
+                              (looks[t], "appearance") if t in looks and m != "manual" else (p, m))
     players = pt["id_method"] != "referee"
     pt.loc[players, "player_id"] = pt.loc[players, "track_id"].map(pid).astype("float64")
     pt.loc[players, "id_method"] = pt.loc[players, "track_id"].map(how).fillna("unidentified")

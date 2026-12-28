@@ -38,6 +38,8 @@ def _chains(gid: str) -> list[dict]:
 def review(gid: str):
     chains = _chains(gid)
     assign = json.loads((_ldir(gid) / "assignments.json").read_text()) if (_ldir(gid) / "assignments.json").exists() else {}
+    looks = _ldir(gid) / "looks.json"                       # names given automatically (appearance.py)
+    auto = json.loads(looks.read_text()) if looks.exists() else {}
     players = pd.read_parquet(PROCESSED / "catalog" / "players.parquet")
     rosters = pd.read_parquet(PROCESSED / "catalog" / "rosters.parquet")
     ro = rosters[rosters["game_id"] == gid].merge(players[["player_id", "player_name", "photo_url"]], on="player_id")
@@ -49,6 +51,7 @@ def review(gid: str):
     names = ro.set_index("player_id")[["player_name", "jersey", "team_id", "photo_url", "position", "height_cm"]].to_dict("index")
     for ch in chains:
         got = [assign[str(t)] for t in ch["tracks"] if str(t) in assign]
+        got = got or [auto[str(t)] for t in ch["tracks"] if str(t) in auto]
         ch["assigned"] = max(set(got), key=got.count) if got else None
     return jsonify({"chains": chains, "players": {int(k): v for k, v in names.items()}})
 
@@ -76,6 +79,13 @@ def assign_chain(gid: str, cid: str):
         else:
             assign[str(t)] = int(pid)
     f.write_text(json.dumps(assign, indent=1))
+    # Also keep the name as boxes, so it is found again after a new tracking run.
+    af = _ldir(gid) / "name_anchors.json"
+    boxes = identify_players.load_boxes(gid)
+    mine = boxes[boxes["track_id"].isin(ch["tracks"])]
+    here = set(zip(mine["frame_index"].astype(int), mine["x0"].round(1)))
+    old = [a for a in (json.loads(af.read_text()) if af.exists() else []) if (a["frame"], round(a["box"][0], 1)) not in here]
+    af.write_text(json.dumps(old + (identify_players.track_anchors(boxes, ch["tracks"], pid) if pid is not None else [])))
     return jsonify(identify_players.apply(gid))
 
 

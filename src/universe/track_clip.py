@@ -199,6 +199,22 @@ def floor_mask(shape, H_court_to_img: np.ndarray, margin: float = 0.5) -> np.nda
     return m
 
 
+RESCUE_FIT = 0.55            # share of visible court-line points within 3 px of paint; below it, try a rescue
+
+
+def _match_pair(bf, k1, d1, k2, d2):
+    """Homography between two sets of ORB features (None if unreliable) and its inliers."""
+    if d1 is None or d2 is None or len(k1) < 50 or len(k2) < 50:
+        return None, 0
+    ms = [p[0] for p in bf.knnMatch(d1, d2, k=2) if len(p) == 2 and p[0].distance < 0.75 * p[1].distance]
+    if len(ms) < 30:
+        return None, len(ms)
+    M, inl = cv2.findHomography(np.float32([k1[m.queryIdx].pt for m in ms]), np.float32([k2[m.trainIdx].pt for m in ms]),
+                                cv2.RANSAC, 2.0)
+    n = int(inl.sum()) if inl is not None else 0
+    return (M if M is not None and n >= 30 else None), n
+
+
 def calibrate(clip: Path, out: Path, h0_path: Path | None = None, refine_lines: bool = True,
               seeds: list[tuple[int, np.ndarray]] | None = None) -> None:
     """Court homography per processed frame: match each frame to a reference keyframe on the floor
@@ -228,7 +244,7 @@ def calibrate(clip: Path, out: Path, h0_path: Path | None = None, refine_lines: 
             sk, sd = orb.detectAndCompute(sg, cv2.bitwise_and(motion_mask(simg.shape, np.zeros((0, 4))),
                                                               floor_mask(simg.shape, sH)))
             bank.append({"k": sk, "d": sd, "H": sH.copy(), "frame": sf})
-    rows = []
+    rows, n_seeds, last_try = [], len(bank), -99
     for fi, frame in iter_frames(cap, frames):
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         boxes = det[(det["frame"] == fi) & (det["cls"].isin(PEOPLE))][["x0", "y0", "x1", "y1"]].to_numpy()
@@ -265,7 +281,7 @@ def calibrate(clip: Path, out: Path, h0_path: Path | None = None, refine_lines: 
                     # 3) re-localise against a bank of well-calibrated keyframes (the camera keeps
                     #    returning to similar views, e.g. the same basket).
                     best = (None, 0, None)
-                    for kf in reversed(bank[-40:]):
+                    for kf in reversed(bank[:n_seeds] + bank[n_seeds:][-40:]):   # seeds never drop out
                         Mk, nk = match(kf)
                         if Mk is not None and nk > best[1]:
                             best = (Mk, nk, kf)
@@ -279,12 +295,26 @@ def calibrate(clip: Path, out: Path, h0_path: Path | None = None, refine_lines: 
             print(f"PROGRESS calibrate {len(rows)}/{len(frames)}", flush=True)
         if refine_lines:                                  # snap the court lines onto the painted lines
             H, info = court_calib.refine(frame, H, boxes)
+            fit = info.get("inliers_after", 0.0)
+            # Rescue: after a pan the lines can snap onto the wrong paint (it looks "refined" but the fit is
+            # poor). Restart from the best matching seed / good keyframe and keep it only if it fits better.
+            if fit < RESCUE_FIT and bank and len(rows) - last_try >= 5:
+                last_try, best = len(rows), (None, 0)
+                kw, dw = orb.detectAndCompute(gray, motion_mask(frame.shape, boxes))
+                for kf in bank[:n_seeds] + bank[n_seeds:][-20:]:
+                    Mk, nk = _match_pair(bf, kf["k"], kf["d"], kw, dw)
+                    if Mk is not None and nk > best[1]:
+                        best = (Mk @ kf["H"], nk)
+                if best[0] is not None:
+                    Hr, ir = court_calib.refine(frame, best[0] / best[0][2, 2], boxes)
+                    if ir.get("ok") and ir["inliers_after"] > fit + 0.05:
+                        H, info, status, n = Hr, ir, "rescued", best[1]
         rows.append({"frame": fi, "status": status, "inliers": n, "refined": info.get("ok", False),
                      "line_fit": info.get("inliers_after", np.nan), "H": json.dumps(H.tolist())})
         cur = {"k": k, "d": d, "H": H.copy()}
         if info.get("ok") and info.get("inliers_after", 0) >= 0.5 and (not bank or fi - bank[-1]["frame"] >= 25):
             bank.append({**cur, "frame": fi})
-        if ref is None or status in ("chained", "relocalised") or (status == "matched" and n < 150):
+        if ref is None or status in ("chained", "relocalised", "rescued") or (status == "matched" and n < 150):
             ref = cur
         prev = cur
     pd.DataFrame(rows).to_parquet(out / "calibration.parquet", index=False)
@@ -305,7 +335,7 @@ def torso_colour(frame, b) -> np.ndarray:
 
 
 def track(clip: Path, out: Path, h0_path: Path, render: bool = True) -> None:
-    from simple_tracker import ByteTrackLite, CourtTracker, iou
+    from simple_tracker import ByteTrackLite, ClassTracker, CourtTracker, iou
     info = json.loads((out / "clip_info.json").read_text())
     fps, step = info["fps"], info["step"]
     det = load_detections(out).sort_values("frame")
@@ -333,11 +363,15 @@ def track(clip: Path, out: Path, h0_path: Path, render: bool = True) -> None:
             Hs[fi] = H / H[2, 2]
 
     cap = cv2.VideoCapture(str(clip))
-    use_court = os.environ.get("ZGZ_TRACKER", "bytetrack") == "court" and det["cls"].isin([ZGZ, OPP, REF]).any()
+    use_court = os.environ.get("ZGZ_TRACKER", "class") == "court" and det["cls"].isin([ZGZ, OPP, REF]).any()
     tracker = (CourtTracker(dt=step / fps, max_lost=int(float(os.environ.get("ZGZ_MAXLOST_S", 3)) * fps / step),
                             max_gate_m=float(os.environ.get("ZGZ_MAXGATE_M", 8)),
                             iou_weight=float(os.environ.get("ZGZ_IOUW", 1))) if use_court
                else ByteTrackLite(max_lost=int(2 * fps / step)))
+    # Default with our trained detector: a track never changes team (ZGZ_TRACKER=bytetrack = previous behaviour).
+    use_class = os.environ.get("ZGZ_TRACKER", "class") == "class" and det["cls"].isin([ZGZ, OPP, REF]).any()
+    if use_class:
+        tracker = ClassTracker(max_lost=int(2 * fps / step))
     off_streak, cuts = 0, 0
     recs, frame_cache = [], {}
     for fi, frame in iter_frames(cap, frames):
@@ -366,7 +400,7 @@ def track(clip: Path, out: Path, h0_path: Path, render: bool = True) -> None:
         tracker.apply_camera(M)
         dboxes = d[["x0", "y0", "x1", "y1"]].to_numpy()
         dcls = d["cls"].to_numpy()
-        upd = (tracker.update_court(dboxes, d["conf"].to_numpy(), court, dcls) if use_court
+        upd = (tracker.update_court(dboxes, d["conf"].to_numpy(), court, dcls) if use_court or use_class
                else tracker.update(dboxes, d["conf"].to_numpy()))
         for tid, b, cf in upd:
             c = fc.project(Hinv, np.array([[(b[0] + b[2]) / 2, b[3]]]))[0]

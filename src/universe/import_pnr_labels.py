@@ -4,6 +4,7 @@ Input : data/manual/pnr_labels_<game>.xlsx (sheets Labels and Possessions). Neve
 Output: manual_labels.parquet of the game. Rows of these label types are replaced, any other type is kept:
   - pnr_coverage    ball screens and hand-offs. value = big's coverage; on-ball defender route in players_json.
   - offball_screen  stagger, iverson, pin down... kept, but not used to score the coverage detector.
+  - pnr_not_set     screens called but never set (kept out of every score).
   - pnr_watched     possessions watched to the end: a watched possession without a ball screen is a true negative.
 Words typed in the sheet are normalised (yes -> sure, reepick -> re-screen...); the original text stays in `raw`.
 
@@ -27,10 +28,12 @@ from schema import SCHEMA_VERSION, SEASON  # noqa: E402
 PROCESSED = ROOT / "data" / "zaragoza_universe" / f"season={SEASON}" / "processed"
 TYPES = {"screen": "screen", "screen (reepick)": "re-screen", "handoff": "handoff", "ghost": "ghost", "horns": "horns",
          "spanish": "spain", "spain": "spain", "stagger": "stagger", "iversson": "iverson", "iverson": "iverson",
-         "pin down": "pin-down", "pin-down": "pin-down"}
-OFF_BALL = {"stagger", "iverson", "pin-down"}
+         "pin down": "pin-down", "pin-down": "pin-down",
+         "reepick": "re-screen", "re-screen": "re-screen", "back screen": "back screen", "duplo bloqueio": "double screen"}
+OFF_BALL = {"stagger", "iverson", "pin-down", "back screen"}
 ACTIONS = {"roll", "short roll", "pop", "slip", "other"}
-MINE = ["pnr_coverage", "offball_screen", "pnr_watched"]
+MINE = ["pnr_coverage", "offball_screen", "pnr_watched", "pnr_not_set"]
+NOT_SET = "nem existir"                      # note used when the screen was called but never happened
 
 
 def shirts(v) -> list[str]:
@@ -68,7 +71,10 @@ def main() -> None:
             warns.append(f"row {n}: unknown type '{r['Type']}'")
             kind = raw_type
         action = str(r["Screener action"]).strip().lower()
-        action_ok = {"reepick": "re-screen", "re-screen": "re-screen"}.get(action, action if action in ACTIONS else None)
+        action = re.sub(r"\s*\(.*\)$", "", action) if not action[:1].isdigit() else action       # "pop (reepick)" -> pop
+        action_ok = action if action in ACTIONS else {"no action": "other"}.get(action)
+        if action_ok is None and action.startswith(("reepick", "re-screen")):
+            action_ok = "re-screen"
         if action_ok is None:
             warns.append(f"row {n}: unknown screener action '{r['Screener action']}'")
 
@@ -88,7 +94,8 @@ def main() -> None:
                 "sure": str(r["Sure?"]).strip().lower() in ("sure", "yes"),
                 "raw": {"type": str(r["Type"]), "screener_action": str(r["Screener action"])}}
         rows.append({**base, "label_id": f"{a.game}_PNR{n:03d}", "start_video_ms": ms,
-                     "label_type": "offball_screen" if kind in OFF_BALL else "pnr_coverage",
+                     "label_type": ("pnr_not_set" if NOT_SET in str(r["Note"]) else
+                                    "offball_screen" if kind in OFF_BALL else "pnr_coverage"),
                      "elapsed_s": float(np.interp(ms, anchors["video_time_ms"], anchors["elapsed_s"])),
                      "players_json": json.dumps(info, ensure_ascii=False), "value": str(r["Big's coverage"]),
                      "note": None if pd.isna(r["Note"]) else str(r["Note"]).strip()})

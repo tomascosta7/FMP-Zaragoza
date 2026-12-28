@@ -169,3 +169,52 @@ class CourtTracker(ByteTrackLite):
             self.next_id += 1
         self.tracks = [t for t in self.tracks if t.lost <= self.max_lost]
         return [(t.id, t.box.copy(), t.conf) for t in self.tracks if t.lost == 0 and t.hits >= self.min_hits]
+
+
+# ---------------------------------------------------------------- class-gated tracker (v3, default)
+class ClassTracker(ByteTrackLite):
+    """IoU matching that never lets a track change team (Zaragoza / opponent / referee).
+
+    On the 380 numbered boxes of the evaluation set this removed every identity switch: the switches of the
+    previous tracker happened when an attacker and her defender crossed. The court distance (metres) breaks
+    ties between team-mates and blocks impossible jumps.
+    """
+
+    def __init__(self, max_lost: int = 50, iou_gate: float = 0.2, dist_weight: float = 0.3, max_step_m: float = 2.0, **kw):
+        super().__init__(max_lost=max_lost, iou_gate=iou_gate, **kw)
+        self.wm, self.step = dist_weight, max_step_m
+
+    def _match_class(self, tracks, idx, boxes, xy, cls):
+        if not tracks or not len(idx):
+            return [], tracks, list(idx)
+        ov = iou(np.array([t.predict() for t in tracks]), boxes[idx])
+        dist = np.linalg.norm(np.array([t.xy for t in tracks])[:, None] - xy[idx][None], axis=2)
+        limit = np.array([self.step + 0.3 * t.lost for t in tracks])[:, None]
+        other = np.array([t.cls for t in tracks])[:, None] != cls[idx][None]
+        cost = 1 - ov + self.wm * np.minimum(dist, 5)
+        cost[(ov < self.gate) | other | (dist > limit)] = 1e3
+        r, c = linear_sum_assignment(cost)
+        pairs = [(tracks[i], int(idx[j])) for i, j in zip(r, c) if cost[i, j] < 1e3]
+        used_t, used_d = {id(t) for t, _ in pairs}, {j for _, j in pairs}
+        return pairs, [t for t in tracks if id(t) not in used_t], [int(j) for j in idx if j not in used_d]
+
+    def update_court(self, boxes, conf, xy, cls) -> list[tuple[int, np.ndarray, float]]:
+        boxes, conf = np.asarray(boxes, float).reshape(-1, 4), np.asarray(conf, float)
+        xy, cls = np.asarray(xy, float).reshape(-1, 2), np.asarray(cls, int)
+        pairs, rest, new = self._match_class(self.tracks, np.where(conf >= self.high)[0], boxes, xy, cls)
+        pairs2, rest, _ = self._match_class(rest, np.where((conf >= self.low) & (conf < self.high))[0], boxes, xy, cls)
+        for t, j in pairs + pairs2:
+            t.update(boxes[j], conf[j])
+            t.votes[cls[j]] = t.votes.get(cls[j], 0) + 1
+            t.xy = xy[j]
+        for t in rest:
+            t.box = t.predict()
+            t.lost += 1
+        for j in new:
+            active = [t.box for t in self.tracks if t.lost == 0]
+            if active and iou(boxes[j][None], np.array(active)).max() > 0.7:
+                continue                                   # duplicate of a box already tracked
+            self.tracks.append(_CourtTrack(self.next_id, boxes[j], conf[j], xy[j], cls[j]))
+            self.next_id += 1
+        self.tracks = [t for t in self.tracks if t.lost <= self.max_lost]
+        return [(t.id, t.box.copy(), t.conf) for t in self.tracks if t.lost == 0 and t.hits >= self.min_hits]
