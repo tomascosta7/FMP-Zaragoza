@@ -5,8 +5,8 @@
 3. All tracks of a team are named together (integer programme): one player cannot be in two places at once nor
    run faster than ~7 m/s between two tracks, and only players of the official lineup are candidates.
 Tracks without enough evidence stay unnamed: they are for the Review screen. Needs only numpy, scipy and OpenCV.
-Test on this game (names learned from the first 20 s of labels, applied after a camera cut): 76 of the 77 boxes it
-named were right and 18 were left unnamed.
+Works best when every player has named tracks spread over the quarter: names learned from one minute only are much
+less reliable ten minutes later.
 """
 from __future__ import annotations
 
@@ -132,8 +132,11 @@ def name_tracks(tr: pd.DataFrame, ids: np.ndarray, X: np.ndarray, known: dict[in
                 if ok.any():
                     P = np.where(ok, np.exp(LP), 0)
                     s = np.where(ok, (LP - np.log(1 / K)) * np.sqrt(q.sum()), -50.0)
-                    if P.max() / P.sum() < 0.4:            # looks like nobody in particular
-                        s = np.minimum(s, 0)
+                    # Stricter when somebody on court has no named track yet (she would be taken for another player).
+                    # 0.4: on a quarter of the tracks named by hand, hidden from the model, 71 % named and 96 % of them right (Q1).
+                    unknown = any(p not in cl for p in candidates.get(t, []))
+                    if P.max() / P.sum() < (0.8 if unknown else 0.4):
+                        s = np.full(K, -50.0)
             else:
                 s = np.where([p in candidates.get(t, []) for p in cl], 0.0, -50.0)
             score[t] = s

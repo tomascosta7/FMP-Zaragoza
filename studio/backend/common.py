@@ -82,6 +82,11 @@ def start_job(game_id: str, steps: list[list[str]], cwd: Path, labels: list[str]
                                "returncode": rc, "stdout": "\n".join(tail), "stderr": ""})
             if rc != 0:
                 job.update(status="failed", finished=time.time())
+                try:                                             # keep the message, to look at it later
+                    (cwd / "data" / "zaragoza_universe" / "_work" / "last_error.log").write_text(
+                        time.strftime("%Y-%m-%d %H:%M:%S ") + " ".join(map(str, cmd)) + "\n" + "\n".join(tail))
+                except OSError:
+                    pass
                 return
         job.update(status="done", progress=1.0, finished=time.time())
 

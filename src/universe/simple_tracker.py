@@ -185,6 +185,8 @@ class ClassTracker(ByteTrackLite):
         self.wm, self.step = dist_weight, max_step_m
 
     def _match_class(self, tracks, idx, boxes, xy, cls):
+        tracks = [t for t in tracks if np.isfinite(t.box).all() and np.isfinite(t.vel).all()]   # broken camera motion
+        idx = np.array([j for j in idx if np.isfinite(xy[j]).all()], int)
         if not tracks or not len(idx):
             return [], tracks, list(idx)
         ov = iou(np.array([t.predict() for t in tracks]), boxes[idx])
@@ -192,7 +194,7 @@ class ClassTracker(ByteTrackLite):
         limit = np.array([self.step + 0.3 * t.lost for t in tracks])[:, None]
         other = np.array([t.cls for t in tracks])[:, None] != cls[idx][None]
         cost = 1 - ov + self.wm * np.minimum(dist, 5)
-        cost[(ov < self.gate) | other | (dist > limit)] = 1e3
+        cost[~(ov >= self.gate) | other | ~(dist <= limit)] = 1e3
         r, c = linear_sum_assignment(cost)
         pairs = [(tracks[i], int(idx[j])) for i, j in zip(r, c) if cost[i, j] < 1e3]
         used_t, used_d = {id(t) for t, _ in pairs}, {j for _, j in pairs}
